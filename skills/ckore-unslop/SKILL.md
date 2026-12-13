@@ -5,7 +5,7 @@ description: 'Cut AI tells and padding from anything a human will read: PR descr
 
 # Unslop
 
-Built on poteto's `unslop`, with pstack's `technical-writing` and the PR template from Matt Pocock's `pr`. Edit the text so it reads like a busy colleague wrote it: answer first, short, and concrete. Keep the meaning and the tone. Rule numbers are stable ids, so a removed rule leaves a gap.
+Built on poteto's `unslop`, with pstack's `technical-writing` and the PR template from Matt Pocock's `pr`, and one rule from mankidev's antialgorithm. Edit the text so it reads like a busy colleague wrote it: answer first, short, and concrete. Keep the meaning and the tone. Rule numbers are stable ids, so a removed rule leaves a gap.
 
 ## Workflow rules (check these first)
 
@@ -33,6 +33,7 @@ Rule numbers are stable ids that other skills cite. A removed rule leaves a gap.
 
 3. **Superficial -ing phrases.** "highlighting...", "ensuring...", "reflecting...", "showcasing...", "fostering...". Delete or expand with real sources.
 5. **Vague attributions.** "Experts believe", "Industry reports suggest", "Some critics argue". Name the source or delete.
+40. **Invented detail.** Don't make up a fact to make copy concrete: a price, a count, a date, a claim about the product. Use the project's real details, or ask for them, or mark the detail as a placeholder.
 
 ### Language
 
