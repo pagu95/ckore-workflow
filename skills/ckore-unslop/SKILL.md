@@ -33,6 +33,7 @@ Rule numbers are stable ids that other skills cite. A removed rule leaves a gap.
 
 3. **Superficial -ing phrases.** "highlighting...", "ensuring...", "reflecting...", "showcasing...", "fostering...". Delete or expand with real sources.
 5. **Vague attributions.** "Experts believe", "Industry reports suggest", "Some critics argue". Name the source or delete.
+40. **Invented detail.** Don't make up a fact to make copy concrete: a price, a count, a date, a claim about the product. Use the project's real details, or ask for them, or mark the detail as a placeholder. (From mankidev's antialgorithm.)
 
 ### Language
 
