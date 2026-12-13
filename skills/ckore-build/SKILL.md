@@ -44,7 +44,8 @@ Guides (UI, CSS or client-JS tasks only): before coding, run `npx -y modern-web-
 profile, else Baseline Widely available>. Name the guide ids you used in the report.
 Rules (the `ckore-tdd` skill, in short): one behaviour per test through the public interface; run it and see it fail
 for the missing behaviour, not a typo; smallest code to green; expected values are literals from the spec;
-mock only network, time and third-party clients.
+mock only network, time and third-party clients; every changed line traces to the task, so leave nearby code and
+formatting alone and remove only what your change left unused (report dead code that was already there as a concern).
 Run: <exact test command for this area, from the profile/CLAUDE.md>. Don't run the whole suite unless the plan says so.
 Do NOT commit, push, or touch files outside the list. If a file grows beyond the plan, stop.
 Issue independent reads/greps together in one message.

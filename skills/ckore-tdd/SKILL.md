@@ -5,7 +5,7 @@ description: 'Test-first rules for writing or changing code: a failing test at t
 
 # TDD
 
-Built on superpowers `test-driven-development`, Matt Pocock's `tdd` and poteto's `test-behavior-not-implementation` principle. The test is the proof that the behaviour exists. A test written after the code passes by construction and proves nothing.
+Built on superpowers `test-driven-development`, Matt Pocock's `tdd`, poteto's `test-behavior-not-implementation` principle and the "surgical changes" rule from the Karpathy guidelines. The test is the proof that the behaviour exists. A test written after the code passes by construction and proves nothing.
 
 **Profile.** "Test and build" gives the per-area test command. Run that area's command, not the whole suite, while iterating.
 
@@ -17,9 +17,15 @@ Built on superpowers `test-driven-development`, Matt Pocock's `tdd` and poteto's
 2. **Watch it fail, for the right reason.** Run it and read the failure. "Cannot find module" or a typo is not red. The failure must be the missing behaviour. If it passes at once, the test is wrong or the behaviour already exists. Find out which before going on.
 3. **Green.** Write the smallest code that passes. No options, branches or parameters the test doesn't need.
 4. **Run the area's tests.** Everything that was green stays green. If an existing test now fails, fix the code, not the test. Loosening an assertion, deleting a test or adding a `skip` needs the user's OK. The one exception is a test whose expected behaviour the spec changes.
-5. **Clean up while green**, then re-run. On the inline path (no `ckore-build` orchestrator), if the design wrote a handoff file, append "Behaviour n done (test name, commit if any)" under Verified, so a crashed or compacted session resumes from the file; workers don't touch it. Next behaviour.
+5. **Clean up your own change while green** (see "Touch only what the task needs"), then re-run. On the inline path (no `ckore-build` orchestrator), if the design wrote a handoff file, append "Behaviour n done (test name, commit if any)" under Verified, so a crashed or compacted session resumes from the file; workers don't touch it. Next behaviour.
 
 Work in vertical slices: one behaviour through all its layers, then the next. Don't write all the tests first, and don't build a layer at a time.
+
+## Touch only what the task needs
+
+From the Karpathy guidelines' "surgical changes". Every changed line traces back to the task.
+- Leave nearby code, comments and formatting as they are, and match the file's existing style.
+- Remove the imports, variables and functions your change left unused. Dead code that was already there gets a mention in your report, not a delete.
 
 ## What makes a test worth keeping
 

@@ -5,7 +5,7 @@ description: The one pre-PR review for a branch, covering Standards (repo rules,
 
 # Review
 
-Built on Matt Pocock's two-axis `code-review`, with parts of superpowers `requesting-code-review`, `receiving-code-review` and `verification-before-completion`, the built-in `security-review`, pstack's principles and one rule from DietrichGebert's ponytail. It has a fixed budget: **two subagents, one pass, a short report**. Don't spawn more agents, and don't re-run the review unless code changed since the last one.
+Built on Matt Pocock's two-axis `code-review`, with parts of superpowers `requesting-code-review`, `receiving-code-review` and `verification-before-completion`, the built-in `security-review`, pstack's principles, one rule from DietrichGebert's ponytail and the quiet-regression checks from Garry Tan's gstack. It has a fixed budget: **two subagents, one pass, a short report**. Don't spawn more agents, and don't re-run the review unless code changed since the last one.
 
 **Profile.** Read the active profile in `~/.claude/profiles/`. Its sections "Branches and commits" and "Data store risks" fill in the specifics below. If no profile matches, use the project's CLAUDE.md.
 
@@ -41,6 +41,11 @@ Add this to both prompts:
   - Non-idempotent job or webhook handlers, flagged only where the handler really retries.
   - Everything else listed in the profile's "Data store risks".
 - **Tests** (`tautological-test`). Tautological tests, where the expected value is computed the same way the code computes it.
+- **Quiet regressions** (`quiet-regression`, hard if real), from gstack's pre-landing checklist. Check these against the diff and its callers before reporting no findings on a non-trivial diff:
+  - empty and special values: `null`, `undefined`, `None`, `0` or `""` now treated as falsy where they weren't before
+  - shared state: globals or env the change mutates, or a default option or argument it changes
+  - order: a side effect, callback or hook that no longer fires, or fires in a different order, around an early return or a throw
+  - guards: an existing condition widened or narrowed beyond what the task needs
 - **Modern web** (`legacy-web`), only when the diff touches UI, CSS or client JS. Judge by the guides the spec names (`npx -y modern-web-guidance@latest retrieve "<ids>"`; no ids: `search "<2–5 word capability>"` first) and the profile's "Browser support" (default: Baseline Widely available); label these "possible" unless a repo rule makes them hard:
   - a legacy pattern a guide covers
   - a feature that isn't Widely available, used without the guide's fallback
