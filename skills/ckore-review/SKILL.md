@@ -5,7 +5,7 @@ description: The one pre-PR review for a branch, covering Standards (repo rules,
 
 # Review
 
-Built on Matt Pocock's two-axis `code-review`, with parts of superpowers `requesting-code-review`, `receiving-code-review` and `verification-before-completion`, the built-in `security-review`, pstack's principles, one rule from DietrichGebert's ponytail and the quiet-regression checks from Garry Tan's gstack. It has a fixed budget: **two subagents, one pass, a short report.** Don't spawn more agents, and don't re-run the review unless code changed since the last one.
+Built on Matt Pocock's two-axis `code-review`, with parts of superpowers `requesting-code-review`, `receiving-code-review` and `verification-before-completion`, the built-in `security-review`, pstack's principles, one rule from DietrichGebert's ponytail and the quiet-regression checks from Garry Tan's gstack. It has a fixed budget: **two subagents, one pass, a short report**. Don't spawn more agents, and don't re-run the review unless code changed since the last one.
 
 **Profile.** Read the active profile in `~/.claude/profiles/`. Its sections "Branches and commits" and "Data store risks" fill in the specifics below. If no profile matches, use the project's CLAUDE.md.
 
@@ -19,9 +19,11 @@ Built on Matt Pocock's two-axis `code-review`, with parts of superpowers `reques
 - **Spec**: the ticket text or the agreed decisions from this conversation, the handoff file, or the ticket id in the branch or commits. If there's none, the Spec axis reports "no spec".
 - **Standards**: the root `CLAUDE.md` and every area `CLAUDE.md` on a path the diff touches, including their gotchas sections, plus the profile's "Data store risks".
 
-## 3. Two subagents in parallel (one message, model: opus)
+## 3. Two subagents in parallel (one message, model: opus, effort: high)
 
-Opus, because this is the last check before merge; one Opus pass per PR cost ~$1–1.20 (2026-11-03, L11). Start both descriptions with `[review-skill]` so `hooks/review_guard.py` lets them through. Fixes that come out of the review are mechanical: apply them inline or with a Sonnet agent. An overnight-council Hat (private overlay skills) that wrote or holds the spec does the Spec pass itself and spawns only the Standards agent (L21).
+Pass `effort: "high"` on both agents. Effort is the control for depth; don't add "be thorough" wording to the prompts.
+
+Opus, because this is the last check before merge; one Opus pass per PR cost ~$1–1.20 (2026-11-03, L11). Don't move either axis to Sonnet: in a 6-review trial a Sonnet shadow missed a logic or flow finding on both axes (L11). Start both descriptions with `[review-skill]` so `hooks/review_guard.py` lets them through. Fixes that come out of the review are mechanical: apply them inline or with a Sonnet agent. An overnight-council Hat (private overlay skills) that wrote or holds the spec does the Spec pass itself and spawns only the Standards agent (L21).
 
 Add this to both prompts:
 
