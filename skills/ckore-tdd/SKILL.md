@@ -5,7 +5,7 @@ description: 'Test-first rules for writing or changing code: a failing test at t
 
 # TDD
 
-Built on superpowers `test-driven-development`, Matt Pocock's `tdd` and poteto's `test-behavior-not-implementation` principle. The test is the proof that the behaviour exists. A test written after the code passes by construction and proves nothing.
+Built on superpowers `test-driven-development`, Matt Pocock's `tdd`, poteto's `test-behavior-not-implementation` principle and the "surgical changes" rule from the Karpathy guidelines. The test is the proof that the behaviour exists. A test written after the code passes by construction and proves nothing.
 
 **Profile.** "Test and build" gives the per-area test command. Run that area's command, not the whole suite, while iterating.
 
@@ -20,6 +20,12 @@ Built on superpowers `test-driven-development`, Matt Pocock's `tdd` and poteto's
 5. **Clean up while green**, then re-run. On the inline path (no `ckore-build` orchestrator), if the design wrote a handoff file, append "Behaviour n done (test name, commit if any)" under Verified, so a crashed or compacted session resumes from the file; workers don't touch it. Next behaviour.
 
 Work in vertical slices: one behaviour through all its layers, then the next. Don't write all the tests first, and don't build a layer at a time.
+
+## Touch only what the task needs
+
+From the Karpathy guidelines' "surgical changes". Every changed line traces back to the task.
+- Leave nearby code, comments and formatting as they are, and match the file's existing style.
+- Remove the imports, variables and functions your change left unused. Dead code that was already there gets a mention in your report, not a delete.
 
 ## What makes a test worth keeping
 
