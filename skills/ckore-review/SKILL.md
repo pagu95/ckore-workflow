@@ -39,7 +39,7 @@ Add this to both prompts:
   - Non-idempotent job or webhook handlers, flagged only where the handler really retries.
   - Everything else listed in the profile's "Data store risks".
 - **Tests** (`tautological-test`). Tautological tests, where the expected value is computed the same way the code computes it.
-- **Quiet regressions** (`quiet-regression`, hard if real), from gstack's pre-landing checklist. Check these against the diff and its callers before reporting no findings:
+- **Quiet regressions** (`quiet-regression`, hard if real), from gstack's pre-landing checklist. Check these against the diff and its callers before reporting no findings on a non-trivial diff:
   - empty and special values: `null`, `undefined`, `None`, `0` or `""` now treated as falsy where they weren't before
   - shared state: globals or env the change mutates, or a default option or argument it changes
   - order: a side effect, callback or hook that no longer fires, or fires in a different order, around an early return or a throw

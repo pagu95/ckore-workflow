@@ -1,6 +1,6 @@
 # Third-party notices
 
-Parts of this repo are adapted from the projects below, all MIT-licensed. Their notices follow.
+Parts of this repo are adapted from the projects below, all MIT-licensed. Their notices follow, for each project that ships one.
 
 - **pstack** by Lauren Tan (poteto), https://github.com/cursor/plugins/tree/main/pstack: the session-pickup, recall and ketchup playbooks behind `ckore-resume` and `ckore-handoff`, and principles used across the skills.
 - **skills** by Matt Pocock, https://github.com/mattpocock/skills: the two-axis code review behind `ckore-review` and the grill-style question rounds in `ckore-design`.
