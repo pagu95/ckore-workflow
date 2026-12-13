@@ -23,6 +23,9 @@ the rest are recipes not yet tried in a real app.
    `@starting-style` gives the "before" state on entry; `transition-behavior: allow-discrete` keeps the
    element displayed until the exit transition ends. Without support, it opens and closes instantly, which
    is an acceptable fallback. Firefox animates the entry but not the exit (the element disappears at once).
+   Both features are Baseline **Newly** available (since Aug 2024; Widely available from about Feb 2027),
+   so this whole technique is progressive enhancement: the menu must work with no animation at all.
+   Make the close faster than the open (e.g. 160ms in, 260ms out is backwards; 260ms open, 160ms close).
 3. **`transform-origin` is the morph.** The menu should grow out of the thing that opened it: bottom centre
    for a bottom pill, top right for a top-right button. That single line is what makes it read as a morph
    instead of a pop-up.
@@ -35,8 +38,9 @@ the rest are recipes not yet tried in a real app.
 6. **Behaviour every menu needs, animation or not:** a real `<button>` with `aria-expanded` and
    `aria-controls`; real `<a>` links with `aria-current` on the current page; close on Escape (return focus
    to the trigger only if focus was inside the menu), on a tap outside, and after choosing a link.
-7. **Browser policy:** Baseline Widely available. The native popover API and same-document View
-   Transitions are not there yet: use them only as progressive enhancement, never as the only way it works.
+7. **Browser policy:** Baseline Widely available for anything the feature depends on. Animation may use
+   Newly available features (rule 2) because losing it loses nothing. The native popover API and
+   same-document View Transitions: progressive enhancement only, never the only way the menu opens.
 
 ## Gotchas found while building
 
@@ -50,6 +54,18 @@ the rest are recipes not yet tried in a real app.
   style after `transitionend`, or check by eye; don't assert timings in unit tests.
 - **Two triggers, one state.** If a desktop button and a mobile pill open the same menu, share one
   `open` state and remember which one opened it, so Escape returns focus to the right one.
+- **The `transition` shorthand resets `transition-behavior`.** Write `transition-behavior: allow-discrete`
+  on its own line after every `transition` shorthand, including the one in the open-state rule, or the
+  exit snaps shut.
+- **A global reduced-motion reset beats your fade.** Sites often have
+  `@media (prefers-reduced-motion: reduce) { * { transition: none !important } }`; the menu's fade-only
+  rule then needs `!important` too.
+- **DOM order is Tab order.** If the menu card sits before its button in the markup (easy when you place it
+  with CSS), Tab after opening skips the links. Put the card right after the button.
+- **Icons drawn with `background` vanish in Windows high-contrast mode** (`forced-colors` repaints
+  backgrounds). Draw hamburger bars with `border-top: 2px solid currentColor`.
+- **`transform-origin` can sit outside the element.** For a card that opens 10px below a 44px button at
+  the right, `transform-origin: calc(100% - 22px) -32px` puts the origin at the button's centre.
 
 ---
 
@@ -102,10 +118,33 @@ from a slanted strip above the viewport to the full rectangle (500–600ms, ease
 `<img>` per link, show the hovered one with an opacity crossfade; on touch, show the first link's photo.
 **Risk:** medium: `clip-path` animation runs on the main thread in some browsers; keep the layer simple.
 
-### 8. Minimal top morph — in progress (marketing site mobile header, Dec 2026)
+### 8. Minimal top morph — **Built** (marketing site mobile header, Dec 2026)
 **What:** a tiny pill or button at the top grows into a narrow dropdown of links. **Fits:** sites with 3–5
-links, the mobile header of a marketing site. **Build:** as rule 2 with `transform-origin` at the button
-(top centre or top right), entry `scale: .6 .2` + fade, 200ms. Notes from the build will be added here.
+links, the mobile header of a marketing site. **Build (as shipped, below 720px):**
+```scss
+.menu {                         // closed, and the exit target
+  display: none; opacity: 0; transform: scale(.4);
+  transform-origin: calc(100% - 22px) -32px;   // centre of the 44px button above-right
+  transition: opacity 140ms ease-in, transform 160ms ease-in, display 160ms;
+  transition-behavior: allow-discrete;
+}
+.menu.is-open {
+  display: flex; opacity: 1; transform: none;
+  transition: opacity 180ms ease-out, transform 260ms cubic-bezier(.2,.8,.2,1), display 260ms;
+  transition-behavior: allow-discrete;          // the shorthand above reset it
+}
+@starting-style { .menu.is-open { opacity: 0; transform: scale(.4); } }
+@media (prefers-reduced-motion: reduce) {
+  .menu, .menu.is-open { transform: none;
+    transition: opacity 120ms linear, display 120ms !important;
+    transition-behavior: allow-discrete !important; }
+}
+```
+The button's two bars turn into an X: `translateY(±4px) rotate(±45deg)`, 240ms, same easing. Links use
+`aria-current="location"` because they point at sections of one page. When the header was too tight at
+375px, the language switch moved into the card (showing the language's own name) and the CTA stayed in the
+bar. The desktop and mobile layouts share one list of links (`display: contents` on desktop), so nothing is
+duplicated.
 
 ### 9. Page drop navigation
 **What:** the whole page slides down until only a strip remains at the bottom; behind it are tall image cards
