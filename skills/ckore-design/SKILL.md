@@ -48,10 +48,12 @@ Once the frontier is mostly settled and there is a real choice, show **2–3 app
 
 When you show options, one of them is the **smallest change that meets "done when"**. Ask before any approach that adds queues, locks, jobs, tables, collections or new services. Follow existing patterns in the repo. Fix existing problems only where they block this work, with no unrelated refactors.
 
-When the choice is creative (a name, player- or user-facing copy, a look):
+When the choice is creative (a product, feature or game name, not a code identifier; player- or user-facing copy; a look; a game mechanic or feature idea):
 
-- Write the default pick down in one line first ("the default here is X"). Don't offer X unless the project gives a reason for it; a better pick could only belong to this project. An example the owner's own docs give is not a default to avoid: keep it.
-- Make the options differ in kind, not three variations on one safe idea. If one option is the safe pick, say so.
+- Write the default pick down in one line first ("the default here is X"). Don't offer X unless the project gives a reason for it. Prefer a pick that only this project could use.
+- Keep what is already decided. An example the owner's own docs give, an answer the user gave in an earlier round, or a request for the plain version is not a default to avoid.
+- Make the options differ in kind, not three variations on one safe idea. If one option is the safe pick, say so, and never let it be the only real choice.
+- Copy uses the project's real facts; unslop rule 40 covers invented detail.
 
 ## 4. Design (≤15 lines)
 
