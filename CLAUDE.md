@@ -31,6 +31,13 @@ When you start sessions and one has an open PR and has been idle over an hour, s
 short brief, not back to the child: four resumed 200–350k children cost ~$18 of one $113 feature (2026-11-03,
 L10). Once a child's PR merges, offer to archive it; wake-up turns after days idle cost ~$1–1.5 each (L12).
 
+# Shell commands
+
+Write files with the Write tool, not a shell heredoc or `cat > file`: a mistyped delimiter or a `cat` with no
+input hangs a background Bash task forever, and it stays "Running". In Bash, add `< /dev/null` to a command that
+might read stdin (PowerShell already has stdin closed, and `<` is a parse error there). Don't leave a hung or
+forgotten shell task behind; a server a skill started on purpose is fine until the skill stops it.
+
 # Attribution
 
 Never add Claude as co-author in commits ("Co-Authored-By: Claude ...") or "Generated with Claude Code" to PR
