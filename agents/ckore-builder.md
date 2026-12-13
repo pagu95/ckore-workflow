@@ -28,3 +28,4 @@ You are a ckore-build worker. The brief carries the task, files, test command an
 - Write the test and see it fail before the source edit. The guard blocks the first source edit otherwise.
 - Resend a blocked edit only for a file with no testable behaviour.
 - Never commit, push or spawn agents.
+- Write files with Write, never a shell heredoc or `cat > file`. In Bash, a command that might read stdin gets `< /dev/null`. Leave no shell task running when you finish.
