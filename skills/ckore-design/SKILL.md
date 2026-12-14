@@ -5,7 +5,7 @@ description: Turn a ticket, feature idea or UI change into agreed decisions and 
 
 # Design
 
-Merges Matt Pocock's `grilling` and superpowers `brainstorming` (its visual companion is vendored in `companion/`), with two rules for creative picks from mankidev's antialgorithm. Aim for a shared understanding in as few words and turns as possible, so the user never has to ask "what is the question?".
+Merges Matt Pocock's `grilling` and superpowers `brainstorming` (its visual companion is vendored in `companion/`), with two rules for creative picks from mankidev's antialgorithm. The new-visual-world steps come from a trial of pbakaus's impeccable and the landing-page copy rules from a trial of imjahanzaib's shippage, both rewritten here. Aim for a shared understanding in as few words and turns as possible, so the user never has to ask "what is the question?".
 
 **Gate:** no code, scaffolding or implementation skill until the user has approved the decisions (step 5). This applies to small changes too, but a small change gets a 3-line design.
 
@@ -57,6 +57,18 @@ When the choice is creative (a product, feature or game name, not a code identif
 - Keep what is already decided. An example the owner's own docs give, an answer the user gave in an earlier round, or a request for the plain version is not a default to avoid.
 - Make the options differ in kind, not three variations on one safe idea. If one option is the safe pick, say so, and never let it be the only real choice.
 - Copy uses the project's real facts; unslop rule 40 covers invented detail.
+
+**New visual world.** When the work is a new page or site with no brand, design system or existing page to match, settle the look before the layout:
+
+1. Name the category's usual look in one line, for example "SaaS default: blue gradient hero, phone mockup, three icon cards". That look is the default, so don't offer it unless the user asked for it.
+2. For yourself, list 5–7 directions taken from the audience's own world: the objects, documents, tools and places they already use. Draw them from at least three different kinds of source, so they don't all vary one idea.
+3. Show the user the best 2–3 as approaches, recommended first. For each, say what it settles: the palette, the type, one element only this product would have, and what the first screen shows. The first screen shows the product working, not a sentence about it.
+
+**Landing-page copy.** For a page that sells or collects sign-ups:
+- Order: hero, a problem the reader recognises, how it works, features, pricing, FAQ, final call to action. Drop a section the brief has nothing true for.
+- If the brief has a number or timeframe, the subheadline carries one.
+- Each call to action carries one trust line taken from the brief, such as the trial length or the free tier. If the brief has none, leave it off.
+- Never invent proof or policy: no user counts, waitlist numbers, logos, testimonials, ratings, "no credit card" or "cancel anytime" unless the brief gives them. The same goes for prices, plan limits and caps. When the brief's pricing reads two ways, ask. Before launch, say plainly that the product is new and let the FAQ answer the objections.
 
 ## 4. Design (≤15 lines)
 
