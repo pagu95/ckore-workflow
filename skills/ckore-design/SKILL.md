@@ -5,7 +5,7 @@ description: Turn a ticket, feature idea or UI change into agreed decisions and 
 
 # Design
 
-Merges Matt Pocock's `grilling` and superpowers `brainstorming` (its visual companion is vendored in `companion/`), with two rules for creative picks from mankidev's antialgorithm. Aim for a shared understanding in as few words and turns as possible, so the user never has to ask "what is the question?".
+Merges Matt Pocock's `grilling` and superpowers `brainstorming` (its visual companion is vendored in `companion/`), with two rules for creative picks from mankidev's antialgorithm. The new-visual-world steps come from a trial of pbakaus's impeccable and the landing-page copy rules from a trial of imjahanzaib's shippage, both rewritten here. Aim for a shared understanding in as few words and turns as possible, so the user never has to ask "what is the question?".
 
 **Gate:** no code, scaffolding or implementation skill until the user has approved the decisions (step 5). This applies to small changes too, but a small change gets a 3-line design.
 
@@ -34,7 +34,6 @@ Treat the open decisions as a tree. The **frontier** is every decision whose pre
 - Word each question so that "yes" accepts your recommendation. The user replies "1 yes, 2 no: X, 3 yes".
 - Round 1 covers **expected end state** and **done when**, unless the user already gave them. Without them one design grew for ~$12 before shrinking to a +29/−1 fix (2026-10-12, L4).
 - Add nothing between the questions: no preamble, no recap.
-- When the change has a user-facing flow, add: "**Acceptance proof with `ckore-prove`?** Costs about 60–150k tokens (~$1–4) for 3–5 scenarios; re-runs are cheap." → no, unless it's a UI change or user flow. The answer goes into done-when as "Acceptance proof: yes/no". It's optional, never a gate.
 - A question that depends on an unanswered one, or on a running lookup, waits for a later round. Ask the rest now.
 - The rounds are done only when the frontier is empty and nothing is silently assumed.
 - **Fog.** Offer a map when a question needs research, a prototype or someone who isn't here; when the scope check found pieces that depend on each other; or when after ~3 rounds the frontier still grows. Say once: "This has fog: <the open questions>. Chart a map?" On yes, run `ckore-map` chart mode and pass the answers settled so far as resolved tickets. A question you can't word sharply yet is fog, not a question: note it, don't ask it.
@@ -58,6 +57,18 @@ When the choice is creative (a product, feature or game name, not a code identif
 - Make the options differ in kind, not three variations on one safe idea. If one option is the safe pick, say so, and never let it be the only real choice.
 - Copy uses the project's real facts; unslop rule 40 covers invented detail.
 
+**New visual world.** When the work is a new page or site with no brand, design system or existing page to match, settle the look before the layout:
+
+1. Name the category's usual look in one line, for example "SaaS default: blue gradient hero, phone mockup, three icon cards". That look is the default, so don't offer it unless the user asked for it.
+2. For yourself, list 5–7 directions taken from the audience's own world: the objects, documents, tools and places they already use. Draw them from at least three different kinds of source, so they don't all vary one idea.
+3. Show the user the best 2–3 as approaches, recommended first. For each, say what it settles: the palette, the type, one element only this product would have, and what the first screen shows. The first screen shows the product working, not a sentence about it.
+
+**Landing-page copy.** For a page that sells or collects sign-ups:
+- Order: hero, a problem the reader recognises, how it works, features, pricing, FAQ, final call to action. Drop a section the brief has nothing true for.
+- If the brief has a number or timeframe, the subheadline carries one.
+- Each call to action carries one trust line taken from the brief, such as the trial length or the free tier. If the brief has none, leave it off.
+- Never invent proof or policy: no user counts, waitlist numbers, logos, testimonials, ratings, "no credit card" or "cancel anytime" unless the brief gives them. The same goes for prices, plan limits and caps. When the brief's pricing reads two ways, ask. Before launch, say plainly that the product is new and let the FAQ answer the objections.
+
 ## 4. Design (≤15 lines)
 
 Present the chosen approach once, not section by section. Cover only what applies:
@@ -67,14 +78,13 @@ Present the chosen approach once, not section by section. Cover only what applie
 - **Tests**: the seam each behaviour is tested at
 - **Guides**: the Modern Web Guidance ids the frontend units follow, and the fallback for anything not Widely available
 - **Motion**: the one-line `Motion:` record from `ckore-motion` step 1
-- **Scenarios**: only when "Acceptance proof: yes". Given/When/Then lines beside the user flows, 3–5
 
 For a reversible choice inside the approved scope, decide it yourself, state it in one line and move on. Pause only for irreversible things: prod writes, force-pushes, deploys, messages to customers.
 
 ## 5. Approve, write the spec, pick the next step
 
 1. Ask once: "Agreed?" If the user changes anything, update and ask again.
-2. Write the agreed design in the `ckore-handoff` format at `~/.claude/handoffs/<TICKET>-<YYYY-MM-DD>.md`. The decisions, rejected approaches, design and "done when" go there. This file is the spec, and it survives compaction. On "Acceptance proof: yes", the scenarios go in its `## Scenarios` section. Don't write or commit a spec into the repo unless the user asks. When the design came from a `ckore-map` map, each decision links its ticket.
+2. Write the agreed design in the `ckore-handoff` format at `~/.claude/handoffs/<TICKET>-<YYYY-MM-DD>.md`. The decisions, rejected approaches, design and "done when" go there. This file is the spec, and it survives compaction. Don't write or commit a spec into the repo unless the user asks. When the design came from a `ckore-map` map, each decision links its ticket.
 3. The spec is ready when it has no TBDs, no contradictions, no requirement that reads two ways, and is small enough for one implementation plan.
 4. **Name pairs.** If the design calls something by a word the code doesn't use (e.g. the product says "store", the table is `shops`, the code says "tenant"), add a "done when" item: one line pairing the words in the touched area's `CLAUDE.md`, unless it's already there. If the area (the deepest folder holding the files that use the word) has no `CLAUDE.md`, create one with a `## Gotchas` heading and just that line under it, so `ckore-build` reads it. Don't fall back to the root file. Put the pair where the word is used, not in a glossary. A separate glossary file was rejected because a second definition drifts from the first (2026-11-05).
 5. If the work is more than a few hours, write the plan by [PLAN.md](PLAN.md) (read it only then). Then run the size gate.
