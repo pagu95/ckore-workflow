@@ -12,6 +12,7 @@ It works in the Claude Code CLI and the desktop app.
 | `ckore-diagnose` | Bugs and incidents. Pin env and ids, build a red loop, then the smallest fix |
 | `ckore-explain` | Read-only answers: how it works, why it's built this way, where a change belongs |
 | `ckore-map` | Chart work too big for one session as a GitHub map of decision tickets, settled one ticket per session |
+| `ckore-watch` | Understand a video (YouTube, reels, meeting recordings): Whisper transcript plus screenshots, then discuss, steps, action items or a skill draft |
 | `ckore-prototype` | Settle a design fork by building a throwaway sketch and observing it |
 | `ckore-motion` | Menus, drawers, overlays and transitions: a pattern catalogue plus rules and gotchas, used by design, build and review |
 | `ckore-refactor` | Behaviour-preserving reshapes, pinned by a test before and proven after |

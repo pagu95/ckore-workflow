@@ -57,6 +57,7 @@ Done when: a test that fails today passes, and the PR touches only the files the
 | New to the repo, or unsure which skill fits | `/ckore-guide` or `/ckore-guide <skill>` |
 | Starting the day, back from a break, or opening a handoff file | `/ckore-resume` |
 | "How does X work", "why is it like this", "where should this live" | `ckore-explain` |
+| A video to understand: a guide's steps, a meeting's action items, a reel to discuss or turn into a skill | `ckore-watch` ("watch this <link>") |
 | Something is broken or failing | `ckore-diagnose` |
 | Start of any feature or behaviour change, backend or UI | `ckore-design` (offers browser mockups for visual questions) |
 | A foggy idea whose decisions need more than one session (research, prototypes, someone not here) | `ckore-map` (usually offered by `ckore-design`; "map this" starts one) |

@@ -9,7 +9,7 @@ project's CLAUDE.md and ask for anything missing. Never copy a work profile into
 
 The workflow skills in this repo replace the superpowers plugin; don't load superpowers skills even if the
 plugin is still installed. Route by task: a feature or behaviour change → `ckore-design`; a foggy idea whose decisions need more than one session → `ckore-map` (usually offered by `ckore-design`); a bug → `ckore-diagnose`; a
-read-only question → `ckore-explain`; "how do I use skill X" or "which skill" → `ckore-guide`; a behaviour-preserving change → `ckore-refactor`; picking up earlier work →
+read-only question → `ckore-explain`; a video link or file to understand → `ckore-watch`; "how do I use skill X" or "which skill" → `ckore-guide`; a behaviour-preserving change → `ckore-refactor`; picking up earlier work →
 `ckore-resume`. Implementation follows `ckore-tdd`; menus, overlays and transitions follow `ckore-motion`. For pre-PR review use `ckore-review` once, not code-review +
 security-review. The flow: `ckore-design` → (size gate) → inline with `ckore-tdd`, or `/ckore-build` in a new Opus session →
 `ckore-blast-radius` if shared data → `ckore-review` → the profile's finish step.
