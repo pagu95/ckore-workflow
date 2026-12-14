@@ -117,6 +117,22 @@ class Rendering(Base):
         self.assertNotIn("<script", html)
         self.assertLess(html.index("Proven"), html.index("Adjust stock"))
 
+    def test_html_embeds_inline_body_screenshot(self):
+        d = self.proof()
+        data = json.load(open(os.path.join(d, "results.json"), encoding="utf-8"))
+        atts = data["suites"][0]["suites"][0]["specs"][0]["tests"][0]["results"][0]["attachments"]
+        for att in atts:
+            if att.get("name", "").startswith("screenshot: "):
+                att.pop("path", None)
+                att["contentType"] = "image/png"
+                att["body"] = base64.b64encode(PNG).decode()
+        with open(os.path.join(d, "results.json"), "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        for n in ("shot1.png", "shot2.png"):
+            os.remove(os.path.join(d, n))
+        html = summarize.render_html(summarize.load_run(d), verdict("proven", "proven"), META)
+        self.assertIn("data:image/png;base64," + base64.b64encode(PNG).decode(), html)
+
     def test_cli_writes_both_files_as_utf8(self):
         d = self.proof()
         with open(os.path.join(d, "meta.json"), "w", encoding="utf-8") as f:

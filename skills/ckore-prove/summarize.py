@@ -65,8 +65,12 @@ def _walk(suite, run, proof_dir):
                     item = _created(att)
                     if item:
                         run.created.append(item)
-                elif name.startswith("screenshot: ") and att.get("path"):
-                    shots[name[len("screenshot: "):]] = os.path.join(proof_dir, att["path"])
+                elif name.startswith("screenshot: "):
+                    title = name[len("screenshot: "):]
+                    if att.get("body"):
+                        shots[title] = "data:image/png;base64," + att["body"]
+                    elif att.get("path"):
+                        shots[title] = os.path.join(proof_dir, att["path"])
             steps = [s for s in res.get("steps", []) if s.get("category", "test.step") == "test.step"]
             sc = Scenario(spec.get("title", ""))
             for s in steps:
@@ -117,6 +121,8 @@ def _mark_for(run, verdict):
 
 
 def _image_uri(path):
+    if path.startswith("data:"):
+        return path
     if not path or not os.path.exists(path):
         return ""
     with open(path, "rb") as f:
