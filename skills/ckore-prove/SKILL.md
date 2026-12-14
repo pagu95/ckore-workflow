@@ -44,7 +44,7 @@ Write one spec per scenario into `<proof dir>\specs`. Import `test`, `expect`, `
 
 ## 5. Run
 
-In the background, from the runner dir: `npx playwright test` with env `PROOF_DIR`, `PROOF_BASE_URL` and `PROOF_AUTH` set (PowerShell: `$env:PROOF_DIR = "..."` first). Retries are 0.
+In the background, from the runner dir: `npx playwright test` with env `PROOF_DIR`, `PROOF_BASE_URL` and `PROOF_AUTH` set (PowerShell: `$env:PROOF_DIR = "..."` first). Retries are 0. Don't pass `--reporter` on the command line: it replaces the config's reporters, so `results.json` and `report\` aren't written.
 
 - A spec error (bad selector, wrong wording, timing): fix the spec and re-run.
 - `PROOF_SIGNIN_NEEDED`: back to step 3.

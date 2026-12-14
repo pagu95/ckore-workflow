@@ -21,4 +21,4 @@ Write `verdict.json` in the proof folder:
 {"steps": [{"scenario": "<Playwright test title>", "step": "<step title>", "status": "proven", "note": "..."}]}
 ```
 
-`scenario` and `step` are copied exactly from `results.json`. Include every step. Then reply with one line: the counts of proven, unclear and missing.
+`scenario` and `step` are copied exactly from `results.json`. Include every step. Write it as UTF-8 (on Windows, Python's `open()` needs `encoding="utf-8"`; the Write tool is fine). Put any crops or scratch images in a `checker\` subfolder, not the proof folder's top level. Then reply with one line: the counts of proven, unclear and missing.
