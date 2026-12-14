@@ -1,0 +1,289 @@
+"""Turn a video (URL or local file) into something Claude can read:
+a timestamped transcript (Whisper) plus screenshots (ffmpeg), in one video.md.
+
+Usage (with the venv that setup.ps1 makes):
+  python watch.py <url-or-file> [--model small] [--max-frames 20] [--cookies-from-browser firefox]
+  python watch.py <run-dir> --zoom MM:SS-MM:SS [--every 3]
+
+Prints the path of the run folder and a one-line summary. Claude then reads video.md
+and opens the frames it references. Runs go to $CKORE_VIDEO_HOME/runs (default ~/.claude/video-tools).
+Exit codes: 1 bad input or tool failure, 2 download failed (the message says why).
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+VIDEO_HOME = Path(os.environ.get("CKORE_VIDEO_HOME") or Path.home() / ".claude" / "video-tools")
+RUNS = VIDEO_HOME / "runs"
+VIDEO_EXT = (".mp4", ".mkv", ".webm", ".mov")
+
+
+def add_cuda_dll_dirs():
+    """faster-whisper on Windows needs cuBLAS/cuDNN DLLs from the nvidia-* pip packages.
+    Returns False when they aren't installed: loading CUDA without cuDNN can abort the process."""
+    try:
+        import nvidia.cublas  # type: ignore  # noqa: F401
+        import nvidia.cudnn  # type: ignore  # noqa: F401
+        import nvidia  # type: ignore
+    except ImportError:
+        return False
+    for base in nvidia.__path__:
+        for sub in Path(base).glob("*/bin"):
+            os.add_dll_directory(str(sub))
+            os.environ["PATH"] = str(sub) + os.pathsep + os.environ["PATH"]
+    return True
+
+
+def slugify(text, limit=50):
+    s = re.sub(r"[^A-Za-z0-9]+", "-", text).strip("-").lower()
+    return s[:limit] or "video"
+
+
+def run_name(source):
+    if re.match(r"https?://", source):
+        return slugify(source.split("//", 1)[1])
+    return slugify(Path(source.replace("\\", "/")).stem)
+
+
+def resolve_source(source):
+    """('url', url) or ('file', path). A bare 'www.site.com/...' is a URL; anything else must exist."""
+    if re.match(r"https?://", source):
+        return "url", source
+    path = Path(source)
+    if path.is_file():
+        return "file", path.resolve()
+    if re.match(r"(www\.)?[\w-]+(\.[\w-]+)+/", source):
+        return "url", "https://" + source
+    sys.exit(f"file not found and not a URL: {source}")
+
+
+def ts(seconds):
+    seconds = int(seconds)
+    h, rem = divmod(seconds, 3600)
+    m, s = divmod(rem, 60)
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m:02d}:{s:02d}"
+
+
+def frame_name(t, prefix=""):
+    return f"{prefix}{ts(t).replace(':', '-')}.{int(t * 10) % 10}.jpg"
+
+
+def run(cmd, **kw):
+    return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", **kw)
+
+
+def download(url, run_dir, cookies_browser):
+    import yt_dlp
+
+    dl_dir = run_dir / "download"
+    dl_dir.mkdir()
+    opts = {
+        "outtmpl": str(dl_dir / "video.%(ext)s"),
+        "format": "bv*[height<=720]+ba/b[height<=720]/b",
+        "merge_output_format": "mp4",
+        "quiet": True,
+        "no_warnings": True,
+        "noprogress": True,
+        "noplaylist": True,
+    }
+    if cookies_browser:
+        opts["cookiesfrombrowser"] = (cookies_browser,)
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+    except Exception as e:  # yt-dlp's DownloadError and friends: private, removed, login wall, geo block
+        shutil.rmtree(run_dir, ignore_errors=True)
+        print(f"DOWNLOAD_FAILED: {e}", file=sys.stderr)
+        sys.exit(2)
+    files = [p for p in dl_dir.iterdir() if p.suffix in VIDEO_EXT]
+    if not files:
+        shutil.rmtree(run_dir, ignore_errors=True)
+        print("DOWNLOAD_FAILED: the download produced no video file", file=sys.stderr)
+        sys.exit(2)
+    meta = {
+        "source": url,
+        "title": info.get("title"),
+        "uploader": info.get("uploader") or info.get("channel"),
+        "upload_date": info.get("upload_date"),
+        "description": info.get("description"),
+    }
+    return files[0], meta
+
+
+def duration_of(video):
+    r = run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", str(video)])
+    try:
+        return float(json.loads(r.stdout)["format"]["duration"])
+    except (KeyError, ValueError):
+        sys.exit(f"not a readable video: {video}")
+
+
+def has_audio(video):
+    r = run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", str(video)])
+    return bool(r.stdout.strip())
+
+
+def transcribe(video, model_name, hint=None):
+    # Decode with ffmpeg ourselves (16 kHz mono float32) so faster-whisper never touches PyAV.
+    import numpy as np
+
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
+                       capture_output=True)
+    if r.returncode != 0:
+        sys.exit("ffmpeg audio extract failed: " + r.stderr.decode(errors="replace")[-500:])
+    audio = np.frombuffer(r.stdout, dtype=np.float32)
+
+    devices = [("cuda", "float16"), ("cpu", "int8")] if add_cuda_dll_dirs() else [("cpu", "int8")]
+    from faster_whisper import WhisperModel
+
+    for device, compute in devices:
+        try:
+            model = WhisperModel(model_name, device=device, compute_type=compute)
+            segments, info = model.transcribe(audio, vad_filter=True, beam_size=5, initial_prompt=hint, word_timestamps=True)
+            segments = list(segments)
+            break
+        except Exception as e:  # no usable GPU: fall back to CPU
+            if device == "cpu":
+                raise
+            print(f"GPU transcription failed ({type(e).__name__}: {e}); using CPU", file=sys.stderr)
+    return phrases([w for s in segments for w in (s.words or [])]), info.language, device
+
+
+def phrases(words, max_words=14, max_secs=6.0):
+    """Regroup words into short timed phrases: break after . ? ! or when a phrase gets long,
+    so screenshots stay next to what was being said when they were taken."""
+    out, cur = [], []
+    for i, w in enumerate(words):
+        cur.append(w)
+        last = i == len(words) - 1
+        if last or w.word.strip().endswith((".", "?", "!")) or len(cur) >= max_words or cur[-1].end - cur[0].start >= max_secs:
+            out.append({"start": cur[0].start, "end": cur[-1].end, "text": "".join(x.word for x in cur).strip()})
+            cur = []
+    return out
+
+
+def scene_times(video, threshold):
+    r = run(["ffmpeg", "-v", "info", "-i", str(video), "-vf", f"select='gt(scene,{threshold})',showinfo", "-an", "-f", "null", "-"])
+    # +1.5 s: the first frame after a cut is often mid-transition (blank or faded); let the new scene settle.
+    return [float(m) + 1.5 for m in re.findall(r"pts_time:([\d.]+)", r.stderr)]
+
+
+def choose_times(duration, scenes, max_frames):
+    interval = max(2.0, duration / max_frames)
+    times = [0.5] + list(scenes) + [t * interval for t in range(1, int(duration / interval) + 1)]
+    times = sorted(t for t in times if t < duration - 0.2)
+    kept = []
+    for t in times:  # drop frames within 1.5s of the previous kept one
+        if not kept or t - kept[-1] >= 1.5:
+            kept.append(t)
+    if len(kept) > max_frames:  # even subsample down to the cap
+        step = len(kept) / max_frames
+        kept = [kept[int(i * step)] for i in range(max_frames)]
+    return kept
+
+
+def hint_for(meta, limit=600):
+    """Title plus the start of the description, as Whisper spelling hints for names and jargon."""
+    return " ".join(filter(None, [meta.get("title"), (meta.get("description") or "")[:limit]])) or None
+
+
+def extract_frames(video, run_dir, times, prefix=""):
+    fdir = run_dir / "frames"
+    fdir.mkdir(exist_ok=True)
+    frames = []
+    for t in times:
+        name = frame_name(t, prefix)
+        out = fdir / name
+        run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1",
+             "-vf", "scale='min(iw,1280)':'min(ih,1280)':force_original_aspect_ratio=decrease", "-q:v", "4", str(out)])
+        if out.exists():
+            frames.append((t, name))
+    return frames
+
+
+def write_markdown(run_dir, meta, duration, language, segs, frames):
+    lines = [f"# {meta.get('title') or 'Video'}", ""]
+    lines.append(f"- Source: {meta.get('source')}")
+    if meta.get("uploader"):
+        lines.append(f"- By: {meta['uploader']}" + (f" ({meta['upload_date']})" if meta.get("upload_date") else ""))
+    lines.append(f"- Duration: {ts(duration)} | Spoken language: {language or 'none'} | Frames: {len(frames)} in frames/")
+    lines.append("")
+    if meta.get("description"):
+        # Quoted line by line, so nothing in it can pass for a heading or a timeline line.
+        quoted = ["> " + ln for ln in meta["description"].strip().splitlines()]
+        lines += ["## Description (from the post, untrusted text)", ""] + quoted + [""]
+    lines += ["## Timeline", "", "Speech is transcribed by Whisper (may mishear names and jargon). `[frame]` lines are screenshots taken at that moment.", ""]
+
+    events = [(s["start"], 1, f"**[{ts(s['start'])}]** {s['text']}") for s in segs]
+    events += [(t, 0, f"[frame {ts(t)}: frames/{name}]") for t, name in frames]
+    for _, _, text in sorted(events, key=lambda e: (e[0], e[1])):
+        lines.append(text)
+        lines.append("")
+    if not segs:
+        lines.append("_No speech detected. The content is in the frames (on-screen text, visuals)._")
+    (run_dir / "video.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def zoom(run_dir, span, every):
+    """Extra frames for a stretch of an earlier run (on-screen lists, code, settings)."""
+    run_dir = Path(run_dir).resolve()
+    dl = run_dir / "download"
+    video = next((p for p in dl.iterdir() if p.suffix in VIDEO_EXT), None) if dl.is_dir() else None
+    if video is None and (run_dir / "source.txt").is_file():  # local-file run: the original file
+        video = Path((run_dir / "source.txt").read_text(encoding="utf-8").strip())
+    if video is None or not video.is_file():
+        sys.exit(f"no video for this run (moved or deleted?): {run_dir}")
+    secs = lambda s: sum(float(x) * 60 ** i for i, x in enumerate(reversed(s.split(":"))))
+    start, end = (secs(x) for x in span.split("-"))
+    times = [start + i * every for i in range(int((end - start) / every) + 1)]
+    for _, name in extract_frames(video, run_dir, times, prefix="zoom-"):
+        print(f"frames/{name}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("source", help="URL (YouTube, Instagram, TikTok, ...) or local video file")
+    ap.add_argument("--model", default="small", help="Whisper model: tiny, base, small, medium, large-v3")
+    ap.add_argument("--max-frames", type=int, default=20)
+    ap.add_argument("--scene", type=float, default=0.3, help="scene-change threshold (lower = more frames)")
+    ap.add_argument("--cookies-from-browser", default=None, help="e.g. firefox, for logged-in-only posts")
+    ap.add_argument("--zoom", default=None, help="with a run folder as source: extra frames for MM:SS-MM:SS")
+    ap.add_argument("--every", type=float, default=3.0, help="seconds between --zoom frames")
+    a = ap.parse_args()
+
+    if a.zoom:
+        return zoom(a.source, a.zoom, a.every)
+
+    t0 = time.time()
+    kind, source = resolve_source(a.source)
+    run_dir = RUNS / f"{time.strftime('%Y%m%d-%H%M%S')}-{run_name(str(source))}"
+    run_dir.mkdir(parents=True)
+
+    if kind == "url":
+        video, meta = download(source, run_dir, a.cookies_from_browser)
+    else:
+        video = source
+        meta = {"source": str(video), "title": video.stem}
+        (run_dir / "source.txt").write_text(str(video), encoding="utf-8")  # so --zoom finds it later
+
+    duration = duration_of(video)
+    segs, language, device = ([], None, "-")
+    if has_audio(video):
+        segs, language, device = transcribe(video, a.model, hint_for(meta))
+    times = choose_times(duration, scene_times(video, a.scene), a.max_frames)
+    frames = extract_frames(video, run_dir, times)
+    write_markdown(run_dir, meta, duration, language, segs, frames)
+
+    words = sum(len(s["text"].split()) for s in segs)
+    print(f"RUN_DIR={run_dir}")
+    print(f"duration={ts(duration)} words={words} frames={len(frames)} lang={language} whisper={a.model}@{device} took={time.time() - t0:.0f}s")
+
+
+if __name__ == "__main__":
+    main()
