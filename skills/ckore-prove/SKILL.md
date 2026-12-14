@@ -35,9 +35,11 @@ Pick the target from the profile's `## Acceptance proof`; ask if there are sever
 
 ## 4. Specs
 
-Write one spec per scenario into `<proof dir>\specs`. Import `test`, `expect`, `step`, `proofName` and `recordCreated` from `'proof-kit'`. Specs live outside the runner, so before running write `<proof dir>\tsconfig.json` with `{"compilerOptions": {"baseUrl": ".", "paths": {"proof-kit": ["<runner dir>/proof-kit.ts"]}}}` (forward slashes in the path).
+Write one spec per scenario into `<proof dir>\specs`. Import `test`, `expect`, `step`, `proofName`, `recordCreated` and `measure` from `'proof-kit'`. Specs live outside the runner, so before running write `<proof dir>\tsconfig.json` with `{"compilerOptions": {"baseUrl": ".", "paths": {"proof-kit": ["<runner dir>/proof-kit.ts"]}}}` (forward slashes in the path).
 
 - One `step("Given/When/Then line", async () => { ... })` per line of the scenario, worded as in the scenario. The kit takes a screenshot titled `screenshot: <title>` after each step.
+- For a Then line about a computed value (padding, size, count) call `await measure(label, value)` inside the step: a screenshot can't show it.
+- The screenshot is of the viewport where the step leaves the page: scroll the thing being proven into view. Use `step(title, fn, { fullPage: true })` only when the whole page is the point.
 - Name test data with `proofName(label)` (`proof-<YYYYMMDD>-<label>`) and call `await recordCreated(kind, name)` (it is async) for everything created.
 - A step must assert something the user would look at, not only click.
 - Specs go into the project repo only when the profile names a path; otherwise they stay in the proof dir. A repo copy imports `'proof-kit'`, which the project can't resolve, so it is a reference copy, not part of the project's own test run.

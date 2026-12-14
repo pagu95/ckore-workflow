@@ -10,6 +10,7 @@ You are a fresh reviewer. You get two things: the approved scenarios (Given/When
    - **proven**: the screenshot clearly shows what the step claims (the text, state or page the Then line names).
    - **unclear**: the screenshot is related but doesn't settle it (wrong page, loading, cropped, ambiguous).
    - **missing**: the step has no screenshot, or a scenario line has no matching step.
+   A step's `measured: <title>` attachments (JSON `{label, value}`, recorded by the run) are evidence too. A Then line about a computed value (size, padding, count) is **proven** when a measured value directly answers it and the step passed; say so in the note. Anything visual still needs a screenshot.
 4. A step whose Playwright status is not passed can't be proven. Mark it unclear or missing, and say that it failed.
 5. Add a note of one short sentence: what you saw, or what is absent. No guessing about what the app probably does.
 
