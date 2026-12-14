@@ -51,6 +51,7 @@ Add this to both prompts:
   - a feature that isn't Widely available, used without the guide's fallback
   - a native element (`<dialog>`, popover, `<details>`) re-implemented by hand
   - Optional: `npx -y modern-web-guidance@latest legacy-scan <file> --json` on each changed frontend file, never the whole repo. A scan finding is a claim: report it only when its `keepWhen`/`dropWhen` rubric and the surrounding code agree.
+- **Motion** (`ui-motion`), only when the diff animates something (a `transition`, `@keyframes`, `@starting-style`, or a menu or overlay that opens and closes): the checks in the `ckore-motion` skill's step 5 (`~/.claude/skills/ckore-motion/SKILL.md`), labelled "possible" unless a rule is plainly broken.
 - **Smells.** Always label these "possible X", never as hard violations:
   - duplicated logic (`duplicated-logic`)
   - speculative generality, plus validators, guards or parsers beyond what the spec needs (`speculative-generality`)

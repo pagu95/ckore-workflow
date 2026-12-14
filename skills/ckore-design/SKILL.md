@@ -18,6 +18,7 @@ The approval gate and the size gate (step 6) always apply. Steps 1–4 are the o
 - Unfamiliar area? Run `ckore-explain` first and use its Preserve / Change / Avoid lines as constraints.
 - A fork whose answer you could **observe** (which layout fits, whether a state model holds, whether it's fast enough) goes to `ckore-prototype`, not to a question round. Ask only taste and product calls.
 - **Frontend?** If the work builds UI, CSS or client JS, run `npx -y modern-web-guidance@latest search "<2–5 word capability>"` (no framework or app nouns), then `retrieve "<id>[,<id>]"`, before step 3, so the approaches use platform primitives (`<dialog>`, popover, container queries) and not hand-rolled ones. Browser policy: the profile's "Browser support", else Baseline Widely available. Not for SQL, API handlers, CI or config.
+- **Motion?** If the UI adds navigation (a menu, drawer, tab bar, sticky header), an overlay or popover, or anything that animates (in or out, or on hover), read the `ckore-motion` skill (step 1 and its catalogue) before step 3, so the approaches name a catalogue pattern and match the site's existing motion.
 - **Scope check:** if the request is several independent pieces (for example, a new API plus a dashboard page plus a cron job), say so in 3 lines or fewer, propose the order, and design only the first piece.
 - **Visual?** If later questions will be about layouts, screens or flows the user would understand better by seeing than by reading, offer the visual companion once, in its own short message (see "Visual companion" below).
 
@@ -63,6 +64,7 @@ Present the chosen approach once, not section by section. Cover only what applie
 - **Failure**: errors, retries, idempotency, old documents without the new field
 - **Tests**: the seam each behaviour is tested at
 - **Guides**: the Modern Web Guidance ids the frontend units follow, and the fallback for anything not Widely available
+- **Motion**: the one-line `Motion:` record from `ckore-motion` step 1
 
 For a reversible choice inside the approved scope, decide it yourself, state it in one line and move on. Pause only for irreversible things: prod writes, force-pushes, deploys, messages to customers.
 

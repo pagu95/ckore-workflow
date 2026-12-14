@@ -1,73 +1,10 @@
-# UI animation catalogue
+# Motion catalogue
 
-Raw material for a future UI skill. Each entry says what the pattern is, when it fits, how to build it with
-platform CSS, and what goes wrong. Source of the navigation patterns: the li.on.ai reel "10 navigations that
-don't feel like AI slop" (Dec 2026), read frame by frame. Entries marked **Built** have shipped code behind them;
-the rest are recipes not yet tried in a real app.
-
-## Rules that apply to every entry
-
-1. **Animate `transform` and `opacity` only.** Never `height`, `width`, `top`, `left`, `margin` or `padding`:
-   they re-run layout every frame and stutter on long pages. To "grow" something, scale it from an origin;
-   to "slide" it, translate it. `clip-path` is the one exception allowed for reveals (see Diagonal full screen).
-2. **Entry and exit without JS timers.** Toggle `display` (or `hidden`) and let CSS animate it:
-   ```css
-   .menu {
-     opacity: 0; scale: 0.3 0.15; display: none;
-     transition: opacity .2s ease, scale .25s cubic-bezier(.2,.8,.2,1),
-                 display .25s allow-discrete, overlay .25s allow-discrete;
-   }
-   .menu.open { display: block; opacity: 1; scale: 1; }
-   @starting-style { .menu.open { opacity: 0; scale: 0.3 0.15; } }
-   ```
-   `@starting-style` gives the "before" state on entry; `transition-behavior: allow-discrete` keeps the
-   element displayed until the exit transition ends. Without support, it opens and closes instantly, which
-   is an acceptable fallback. Firefox animates the entry but not the exit (the element disappears at once).
-   Both features are Baseline **Newly** available (since Aug 2024; Widely available from about Feb 2027),
-   so this whole technique is progressive enhancement: the menu must work with no animation at all.
-   Make the close faster than the open (e.g. 160ms in, 260ms out is backwards; 260ms open, 160ms close).
-3. **`transform-origin` is the morph.** The menu should grow out of the thing that opened it: bottom centre
-   for a bottom pill, top right for a top-right button. That single line is what makes it read as a morph
-   instead of a pop-up.
-4. **Reduced motion: keep the fade, drop the movement.**
-   ```css
-   @media (prefers-reduced-motion: reduce) { .menu { scale: 1; transition-property: opacity, display; } }
-   ```
-5. **Durations.** Small menus 180–250ms; full-screen overlays 350–600ms; staggered items 30–60ms apart.
-   Ease-out curves (`cubic-bezier(.2,.8,.2,1)`) for things arriving, ease-in for leaving.
-6. **Behaviour every menu needs, animation or not:** a real `<button>` with `aria-expanded` and
-   `aria-controls`; real `<a>` links with `aria-current` on the current page; close on Escape (return focus
-   to the trigger only if focus was inside the menu), on a tap outside, and after choosing a link.
-7. **Browser policy:** Baseline Widely available for anything the feature depends on. Animation may use
-   Newly available features (rule 2) because losing it loses nothing. The native popover API and
-   same-document View Transitions: progressive enhancement only, never the only way the menu opens.
-
-## Gotchas found while building
-
-- **`backdrop-filter` (and `filter`, `transform`) on an ancestor becomes the containing block for
-  `position: fixed` children.** A "fixed to the viewport" pill inside a frosted header stuck to the header
-  instead. Fix: move the frosted fill to the header's `::before` and keep the header itself filter-free.
-- **A fixed bottom element covers the end of the page and other bottom UI.** Publish its height as a CSS
-  variable only while it shows (`:root:has(.with-nav) { --nav-space: 76px }`), pad the page by it, and move
-  toasts up by it (`bottom: calc(28px + var(--nav-space, 0px))`).
-- **Screenshots and headless tests catch transitions mid-way.** Assert the open state through computed
-  style after `transitionend`, or check by eye; don't assert timings in unit tests.
-- **Two triggers, one state.** If a desktop button and a mobile pill open the same menu, share one
-  `open` state and remember which one opened it, so Escape returns focus to the right one.
-- **The `transition` shorthand resets `transition-behavior`.** Write `transition-behavior: allow-discrete`
-  on its own line after every `transition` shorthand, including the one in the open-state rule, or the
-  exit snaps shut.
-- **A global reduced-motion reset beats your fade.** Sites often have
-  `@media (prefers-reduced-motion: reduce) { * { transition: none !important } }`; the menu's fade-only
-  rule then needs `!important` too.
-- **DOM order is Tab order.** If the menu card sits before its button in the markup (easy when you place it
-  with CSS), Tab after opening skips the links. Put the card right after the button.
-- **Icons drawn with `background` vanish in Windows high-contrast mode** (`forced-colors` repaints
-  backgrounds). Draw hamburger bars with `border-top: 2px solid currentColor`.
-- **`transform-origin` can sit outside the element.** For a card that opens 10px below a 44px button at
-  the right, `transform-origin: calc(100% - 22px) -32px` puts the origin at the button's centre.
-
----
+The patterns `ckore-motion` picks from. Read the rules and gotchas in [SKILL.md](SKILL.md) first: every entry
+assumes them. Each entry says what the pattern is, when it fits, how to build it with platform CSS, and what goes
+wrong. Source of the navigation patterns: the li.on.ai reel "10 navigations that don't feel like AI slop"
+(Dec 2026), read frame by frame. Entries marked **Built** have shipped code behind them; the rest are recipes
+not yet tried in a real app, so the first build of one is where its gotchas get found.
 
 ## Navigation patterns
 
@@ -86,7 +23,7 @@ Load the image ahead (`fetchpriority`/preload on hover) or it pops in late. **Ri
 
 ### 3. Layered drawer
 **What:** two or three coloured layers drop from the top one after another (e.g. peach, dark blue, bright
-blue); the last one is the full-screen menu with big centred links. **Fits:** brand, events, wedding
+blue); the last one is the full-screen menu with big centred links. **Fits:** brand and events
 "chic"-style themes. **Build:** stacked fixed panels, each `translate: 0 -100%` → `0`, with
 `transition-delay` 0 / 80 / 160ms; links fade and rise (`translate: 0 12px` → `0`) after the last layer.
 Close in reverse order. **Risk:** medium: three full-screen layers are heavy on low-end phones; keep them
@@ -98,7 +35,7 @@ bright accent (lime in the reel). **Fits:** product UI, filters, carts, detail p
 opened with `showModal()` (Widely available) for focus trapping and Escape for free; panel `translate: 100%
 0` → `0`, `::backdrop` opacity 0 → .5; hover colour via `transition: color .15s`. **Risk:** low.
 
-### 5. Bottom morphing navigation — **Built** (guest site of a per-couple wedding app, Dec 2026)
+### 5. Bottom morphing navigation — **Built** (guest site of an events app, Dec 2026)
 **What:** a pill fixed at bottom centre grows upward into a small card with the links. **Fits:** mobile-first
 sites used one-handed; show it only below the breakpoint where desktop links collapse (1100px there).
 **Build:** pill `position: fixed; bottom: 16px; left: 50%; translate: -50% 0; height: 44px`. Card fixed just
@@ -171,11 +108,3 @@ only looks like a push. **Risk:** medium (the layout handover is fiddly).
   40ms)` with `--i` set per item.
 - **Image follows hovered link:** stacked images, opacity crossfade 250ms.
 - **Hamburger → X:** described under Morphing navigation.
-
-## How to pick (for the skill)
-
-- Product UI used daily: 4, 5, 8, 10. Fast, keep the user's place.
-- Marketing and brand pages: 1, 2, 3, 6, 7. Memorable, slower to use.
-- Few large visual sections: 9, only after a prototype.
-- One pattern per site; reuse the same `transform-origin` logic and durations everywhere so the motion
-  feels like one system.
