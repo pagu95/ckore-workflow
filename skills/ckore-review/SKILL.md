@@ -16,7 +16,7 @@ Built on Matt Pocock's two-axis `code-review`, with parts of superpowers `reques
 
 ## 2. Gather the inputs (no agents yet)
 
-- **Spec**: the ticket text or the agreed decisions from this conversation, the handoff file, or the ticket id in the branch or commits. If there's none, the Spec axis reports "no spec".
+- **Spec**: the ticket text or the agreed decisions from this conversation, the handoff file, or the ticket id in the branch or commits. If there's none, the Spec axis reports "no spec". If the spec or handoff has Scenarios (Acceptance proof: yes) and no folder matches `~/.claude/proofs/<ticket>-*`, remind the user once that `/ckore-prove` is available; never block on it.
 - **Standards**: the root `CLAUDE.md` and every area `CLAUDE.md` on a path the diff touches, including their gotchas sections, plus the profile's "Data store risks".
 
 ## 3. Two subagents in parallel (one message, model: opus, effort: high)
