@@ -47,7 +47,7 @@ Platform-CSS motion that stays fast, accessible and one system per site. [catalo
 
 - **`backdrop-filter`, `filter` or `transform` on an ancestor becomes the containing block for `position: fixed` children.** A fixed pill inside a frosted header stuck to the header. Put the frosted fill on the header's `::before`.
 - **A fixed bottom element covers the end of the page and other bottom UI.** Publish its height only while it shows (`:root:has(.with-nav) { --nav-space: 76px }`), pad the page by it, and lift toasts by it (`bottom: calc(28px + var(--nav-space, 0px))`).
-- **The `transition` shorthand resets `transition-behavior`.** Write `transition-behavior: allow-discrete` on its own line after every `transition` shorthand, the open-state rule's included, or the exit snaps shut.
+- **The `transition` shorthand resets `transition-behavior`.** Every `transition` shorthand, the open-state rule's included, needs `allow-discrete` on its `display` (and `overlay`) item, as in rule 2, or `transition-behavior: allow-discrete` on its own line after it. Without either, the exit snaps shut.
 - **A global reduced-motion reset beats your fade.** With `* { transition: none !important }` in the site, the menu's fade-only rule needs `!important` too.
 - **Two triggers, one state.** A desktop button and a mobile pill opening the same menu share one `open` state and remember which one opened it, so Escape returns focus to the right one.
 - **DOM order is Tab order.** Put the menu card right after its button in the markup, wherever CSS places it.
@@ -67,7 +67,7 @@ Only when the diff animates something. Label these `ui-motion`, "possible" unles
 - a layout property animated (rule 1), or a JS timer driving entry or exit (rule 2)
 - `transform-origin` missing or not at the trigger (rule 3)
 - no reduced-motion rule, or one a global reset overrides (rule 4, gotchas)
-- `transition-behavior` missing after a `transition` shorthand
+- a `transition` shorthand with neither `allow-discrete` on its `display` item nor a `transition-behavior: allow-discrete` line after it
 - close slower than open, or durations outside rule 5 without a reason
 - missing `aria-expanded`, Escape, outside-tap or focus return; menu card not right after its button
 - the menu unusable without `@starting-style`, popover or View Transitions (rule 7)
