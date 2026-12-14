@@ -2,8 +2,9 @@ import { test as base, expect, type Page, type TestInfo } from '@playwright/test
 
 export { expect };
 
-// step() and recordCreated() are called from spec bodies without fixtures, so the fixture parks the page and test info here.
-let current: { page: Page; info: TestInfo } | undefined;
+// step() and recordCreated() are called from spec bodies without fixtures, so the fixture parks the page, test info
+// and the off-host state here. `off.url` is set while the main frame sits on a host other than `expectedHost`.
+let current: { page: Page; info: TestInfo; expectedHost?: string; off: { url?: string } } | undefined;
 
 function signinNeeded(url: string, expectedHost: string): Error {
   return new Error(`PROOF_SIGNIN_NEEDED: ${url} is not on ${expectedHost}; sign in with signin.mjs and run again`);
@@ -11,13 +12,13 @@ function signinNeeded(url: string, expectedHost: string): Error {
 
 export const test = base.extend({
   page: async ({ page, baseURL }, use, testInfo) => {
-    current = { page, info: testInfo };
     const expectedHost = baseURL ? new URL(baseURL).host : undefined;
-    let offHost: string | undefined;
+    const off: { url?: string } = {};
+    current = { page, info: testInfo, expectedHost, off };
     const check = () => {
       const url = page.url();
       if (!expectedHost || url === 'about:blank') return;
-      if (new URL(url).host !== expectedHost) offHost = url;
+      off.url = new URL(url).host !== expectedHost ? url : undefined;
     };
     page.on('framenavigated', (frame) => {
       if (frame === page.mainFrame()) check();
@@ -26,23 +27,36 @@ export const test = base.extend({
     page.goto = async (...args: Parameters<typeof realGoto>) => {
       const response = await realGoto(...args);
       check();
-      if (offHost) {
-        const url = offHost;
-        offHost = undefined;
+      if (off.url) {
+        const url = off.url;
+        off.url = undefined;
         throw signinNeeded(url, expectedHost!);
       }
       return response;
     };
     await use(page);
-    if (offHost) throw signinNeeded(offHost, expectedHost!);
+    if (off.url) throw signinNeeded(off.url, expectedHost!);
   },
 });
 
 export async function step<T>(title: string, fn: () => Promise<T>): Promise<T> {
   return test.step(title, async () => {
-    const result = await fn();
-    const { page, info } = current!;
-    await info.attach(`screenshot: ${title}`, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+    const { page, info, expectedHost, off } = current!;
+    let result: T;
+    try {
+      result = await fn();
+    } catch (err) {
+      if (off.url) {
+        const url = off.url;
+        off.url = undefined;
+        throw signinNeeded(url, expectedHost!);
+      }
+      throw err;
+    }
+    const name = `screenshot: ${title}`;
+    const file = info.outputPath(`${name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 80)}-${info.attachments.length}.png`);
+    await page.screenshot({ fullPage: true, path: file });
+    await info.attach(name, { path: file, contentType: 'image/png' });
     return result;
   });
 }

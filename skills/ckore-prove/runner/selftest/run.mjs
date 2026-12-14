@@ -23,7 +23,12 @@ const server = http.createServer((req, res) => {
     res.writeHead(302, { location: `http://localhost:${server.address().port}/` });
     return res.end();
   }
+  const other = `http://localhost:${server.address().port}`;
   res.writeHead(200, { 'content-type': 'text/html' });
+  if (req.url === '/leave') return res.end(`<a id="stuck" href="${other}/stuck">stuck</a> <a id="bounce" href="${other}/bounce">bounce</a>`);
+  if (req.url === '/stuck') return res.end('<h1>Other host</h1>');
+  // Lands on the other host, then returns to the expected one from script.
+  if (req.url === '/bounce') return res.end(`<script>location.href = 'http://127.0.0.1:${server.address().port}/'</script>`);
   res.end('<h1>Selftest page</h1>');
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -47,7 +52,7 @@ const walk = (suite) => {
   for (const s of suite.suites ?? []) walk(s);
 };
 for (const s of results.suites ?? []) walk(s);
-if (!names.includes('screenshot: open the page')) problems.push('no attachment "screenshot: open the page"');
+if (!names.includes('screenshot: open the "page" / α')) problems.push('no attachment "screenshot: open the "page" / α"');
 if (!names.includes('created')) problems.push('no attachment "created"');
 
 console.log(problems.length ? `SELFTEST FAIL: ${problems.join('; ')}` : 'SELFTEST PASS');
