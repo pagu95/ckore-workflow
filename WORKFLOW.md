@@ -14,6 +14,8 @@ flowchart TD
     R -->|feature / UI / behaviour change| G[ckore-design<br/>question rounds, 2–3 approaches,<br/>mockups if visual, guides if frontend]
     G -.->|observable fork| PT[ckore-prototype<br/>throwaway, observe]
     PT -.-> G
+    G -.->|menu, overlay, animation| MO[ckore-motion<br/>pick a catalogue pattern]
+    MO -.-> G
     D --> F[smallest fix + regression test]
     G --> H1[spec in handoff format<br/>+ writing-plans if > a few hours]
     H1 --> SG{Size gate<br/>≥6 tasks / ≥10 files / >1 repo?}
@@ -24,7 +26,7 @@ flowchart TD
     I --> BR{Touches shared data,<br/>status, payload, lib?}
     BR -->|yes| X[ckore-blast-radius]
     BR -->|no| RV
-    X --> RV[ckore-review<br/>2 agents, 1 pass,<br/>frontend diffs against the guides]
+    X --> RV[ckore-review<br/>2 agents, 1 pass,<br/>frontend diffs against the guides<br/>and the motion rules]
     RV --> S[profile's finish step<br/>PR body through ckore-unslop]
     S --> C{Same correction<br/>happened twice?}
     C -->|yes| CO[ckore-correct → hook / test / lint]
@@ -32,7 +34,7 @@ flowchart TD
     E -.->|long or costly session| RT[ckore-retro<br/>measure, edit skills]
 ```
 
-"Guides" are [Modern Web Guidance](README.md#modern-web-guidance): for UI, CSS and client JS the design names the guide ids, the implementer retrieves them before coding, and the review checks the diff against them.
+"Guides" are [Modern Web Guidance](README.md#modern-web-guidance): for UI, CSS and client JS the design names the guide ids, the implementer retrieves them before coding, and the review checks the diff against them. Menus, overlays and transitions also follow `ckore-motion`: the design picks a pattern from its catalogue, the implementer follows its rules, and the review checks them.
 
 ## The first prompt for a ticket or bug
 
@@ -58,6 +60,7 @@ Done when: a test that fails today passes, and the PR touches only the files the
 | Something is broken or failing | `ckore-diagnose` |
 | Start of any feature or behaviour change, backend or UI | `ckore-design` (offers browser mockups for visual questions) |
 | A design question you could answer by looking or running | `ckore-prototype` (from inside `ckore-design`) |
+| A menu, drawer, overlay or anything that animates in or out | `ckore-motion` (from inside `ckore-design`, `ckore-tdd` and `ckore-review`) |
 | Rename, extract, dedupe, replace an internal API, no new behaviour | `ckore-refactor` |
 | More than a few hours of work | The plan step inside `ckore-design` (`ckore-design/PLAN.md`), then the size gate |
 | Small feature | Implement inline in the same session with `ckore-tdd` |

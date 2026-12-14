@@ -42,6 +42,8 @@ Files to change: <from plan>. Don't re-read whole CLAUDE.md files; the gotchas a
 Guides (UI, CSS or client-JS tasks only): before coding, run `npx -y modern-web-guidance@latest retrieve "<ids from the handoff>"`
 (no ids: `search "<2–5 word capability>"` first) and follow the guide and its fallbacks. Browser support: <from the
 profile, else Baseline Widely available>. Name the guide ids you used in the report.
+Motion (only when the handoff has a `Motion:` line): <that line>. Before coding, read ~/.claude/skills/ckore-motion/SKILL.md
+steps 2–4 and that pattern's entry in its catalogue.md, and follow them.
 Rules (the `ckore-tdd` skill, in short): one behaviour per test through the public interface; run it and see it fail
 for the missing behaviour, not a typo; smallest code to green; expected values are literals from the spec;
 mock only network, time and third-party clients; every changed line traces to the task, so leave nearby code and

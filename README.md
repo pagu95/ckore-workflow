@@ -12,6 +12,7 @@ It works in the Claude Code CLI and the desktop app.
 | `ckore-diagnose` | Bugs and incidents. Pin env and ids, build a red loop, then the smallest fix |
 | `ckore-explain` | Read-only answers: how it works, why it's built this way, where a change belongs |
 | `ckore-prototype` | Settle a design fork by building a throwaway sketch and observing it |
+| `ckore-motion` | Menus, drawers, overlays and transitions: a pattern catalogue plus rules and gotchas, used by design, build and review |
 | `ckore-refactor` | Behaviour-preserving reshapes, pinned by a test before and proven after |
 | `ckore-tdd` | Test-first rules used by every implementation path |
 | `ckore-review` | One pre-PR review: two agents (Standards, Spec), one pass |
