@@ -56,6 +56,31 @@ test('failing step after a click landed off-host asks for sign-in', async ({ pag
   ).rejects.toThrow(/PROOF_SIGNIN_NEEDED/);
 });
 
+test('a same-host login page (PROOF_LOGIN_PATH) asks for sign-in', async ({ page }) => {
+  await page.goto('/guarded');
+  await expect(
+    step('open the guarded page', async () => {
+      await expect(page.locator('h1')).toHaveText('Selftest page', { timeout: 1500 });
+    }),
+  ).rejects.toThrow(/PROOF_SIGNIN_NEEDED: .*\/login/);
+});
+
+test('opening the login page on purpose passes', async ({ page }) => {
+  await step('open the login page', async () => {
+    await page.goto('/login');
+    await expect(page.locator('h1')).toHaveText('Selftest page');
+  });
+});
+
+test('a path that only starts like the login path is not the login page', async ({ page }) => {
+  await page.goto('/login-help');
+  await expect(
+    step('fail on a page that is not the login page', async () => {
+      await expect(page.locator('h1')).toHaveText('Nope', { timeout: 500 });
+    }),
+  ).rejects.toThrow(/toHaveText/);
+});
+
 test('leaving the host and returning passes', async ({ page }) => {
   await page.goto('/leave');
   await step('bounce through the other host', async () => {

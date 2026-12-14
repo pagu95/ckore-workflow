@@ -9,8 +9,19 @@ let current: { page: Page; info: TestInfo; expectedHost?: string; off: { url?: s
 // Title of the step() being run, for measure().
 let stepTitle: string | undefined;
 
+// For apps that sign in on their own host (e.g. /admin/login). Only a failing step on that page means sign-in is
+// needed: a spec may open the login page on purpose (sign-out, the login page itself).
+const loginPath = process.env.PROOF_LOGIN_PATH || undefined;
+
 function signinNeeded(url: string, expectedHost: string): Error {
-  return new Error(`PROOF_SIGNIN_NEEDED: ${url} is not on ${expectedHost}; sign in with signin.mjs and run again`);
+  const where = new URL(url).host === expectedHost ? `is the login page (${loginPath})` : `is not on ${expectedHost}`;
+  return new Error(`PROOF_SIGNIN_NEEDED: ${url} ${where}; sign in with signin.mjs and run again`);
+}
+
+function onLoginPage(url: string): boolean {
+  if (!loginPath || url === 'about:blank') return false;
+  const path = new URL(url).pathname;
+  return path === loginPath || path.startsWith(`${loginPath.replace(/\/$/, '')}/`);
 }
 
 export const test = base.extend({
@@ -55,6 +66,7 @@ export async function step<T>(title: string, fn: () => Promise<T>, opts: { fullP
         off.url = undefined;
         throw signinNeeded(url, expectedHost!);
       }
+      if (expectedHost && onLoginPage(page.url())) throw signinNeeded(page.url(), expectedHost);
       throw err;
     } finally {
       stepTitle = undefined;

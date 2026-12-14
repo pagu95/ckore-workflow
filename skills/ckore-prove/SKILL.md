@@ -31,7 +31,7 @@ Pick the target from the profile's `## Acceptance proof`; ask if there are sever
 ## 3. Runner and sign-in
 
 - If `%USERPROFILE%\.claude\proofs\.runner` is missing, run `powershell -NoProfile -File "$env:USERPROFILE\.claude\skills\ckore-prove\runner\setup.ps1"`.
-- If the target needs a login and its auth file is missing, or the last run printed `PROOF_SIGNIN_NEEDED`, run `node signin.mjs <target> <url>` from the runner dir. A visible Chrome opens and the user signs in there. Claude never types a password, a code or a token.
+- If the target needs a login and its auth file is missing, or the last run printed `PROOF_SIGNIN_NEEDED`, run `node signin.mjs <target> <login url>` from the runner dir (with `PROOF_LOGIN_PATH` set if the profile names one). A visible Chrome opens and the user signs in there. The window closes by itself once it is back on the app off the login page; the user can also close it. It is a fresh Chrome profile: the user's own profile can't be automated, so Google sign-in starts from a signed-out Google. Claude never types a password, a code or a token.
 
 ## 4. Specs
 
@@ -46,7 +46,7 @@ Write one spec per scenario into `<proof dir>\specs`. Import `test`, `expect`, `
 
 ## 5. Run
 
-In the background, from the runner dir: `npx playwright test` with env `PROOF_DIR`, `PROOF_BASE_URL` and `PROOF_AUTH` set (PowerShell: `$env:PROOF_DIR = "..."` first). Retries are 0. Don't pass `--reporter` on the command line: it replaces the config's reporters, so `results.json` and `report\` aren't written.
+In the background, from the runner dir: `npx playwright test` with env `PROOF_DIR`, `PROOF_BASE_URL` and `PROOF_AUTH` set (PowerShell: `$env:PROOF_DIR = "..."` first). If the app signs in on its own host, also set `PROOF_LOGIN_PATH` to the profile's login path (e.g. `/admin/login`); without it an expired session shows up as a selector timeout, not `PROOF_SIGNIN_NEEDED`. With it, a step that fails while on the login page reports `PROOF_SIGNIN_NEEDED`. Specs that open the login page on purpose still pass. If such a spec fails, read its trace before asking the user to sign in again. Retries are 0. Don't pass `--reporter` on the command line: it replaces the config's reporters, so `results.json` and `report\` aren't written.
 
 - A spec error (bad selector, wrong wording, timing): fix the spec and re-run.
 - `PROOF_SIGNIN_NEEDED`: back to step 3.
@@ -58,7 +58,7 @@ Write `meta.json` in the proof dir: `{ticket, commit, target, base_url, date, pa
 
 ## 7. Summarise
 
-Run `python "$env:USERPROFILE\.claude\skills\ckore-prove\summarize.py" "<proof dir>"`. It writes `proof.html` and `pr-proof.md` in the proof dir. Open `proof.html` for the user and give the verdict and any step that is not proven.
+Run `python "$env:USERPROFILE\.claude\skills\ckore-prove\summarize.py" "<proof dir>"`. It writes `proof.html` and `pr-proof.md` in the proof dir. Open `<proof dir>\proof.html` for the user (`Start-Process`). It is the main view: the verdict badge, the counts and a checklist per scenario, with each step's checker note, measured values and a screenshot thumbnail that opens full size. In chat, give the verdict and every step that is not proven, with the checker's note. `proof.html` links the Playwright report (`report\index.html`, with trace and video), which stays local because it holds the session's cookies. `proof.html` and `pr-proof.md` are the cookie-free files for sharing.
 
 The folder holds `proof.html`, `report\` (Playwright HTML report), a trace and video per scenario, `results.json`, `meta.json`, `verdict.json` and `pr-proof.md`.
 

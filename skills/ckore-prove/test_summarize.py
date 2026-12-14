@@ -244,5 +244,75 @@ class Rendering(Base):
             self.assertIn("Βιβλίο", f.read())
 
 
+class ReportLinkAndNotes(Base):
+    def test_html_links_the_local_report_right_under_the_verdict(self):
+        html = summarize.render_html(summarize.load_run(self.proof()), verdict("proven", "proven"), META)
+        link = '<a href="report/index.html">Full Playwright report, local only</a>'
+        self.assertIn(link, html)
+        self.assertLess(html.index('class="badge'), html.index(link))
+        self.assertLess(html.index(link), html.index("<h2>"))
+
+    def test_checker_note_shows_under_its_step_escaped(self):
+        run = summarize.load_run(self.proof())
+        v = verdict("proven", "unclear")
+        v["steps"][1]["note"] = "Blank page <no> stock shown"
+        html = summarize.render_html(run, v, META)
+        title = html.index(summarize.htmllib.escape("Then \"Βιβλίο\" / stock = 5"))
+        note = html.index("Blank page &lt;no&gt; stock shown")
+        self.assertLess(title, note)
+
+    def test_no_note_paragraph_when_note_is_empty(self):
+        html = summarize.render_html(summarize.load_run(self.proof()), verdict("proven", "proven"), META)
+        self.assertNotIn('class="note"', html)
+
+
+class Layout(Base):
+    def html(self, v, kind="pass"):
+        return summarize.render_html(summarize.load_run(self.proof(kind)), v, META)
+
+    def test_badge_colour_follows_the_verdict(self):
+        self.assertIn('class="badge proven">Proven<', self.html(verdict("proven", "proven")))
+        self.assertIn('class="badge not-proven">Not proven<', self.html(verdict("proven", "unclear")))
+        self.assertIn('class="badge not-checked">Not checked<', self.html(None))
+
+    def test_header_has_meta_and_counts(self):
+        html = self.html(verdict("proven", "unclear"))
+        header = html[:html.index("<h2>")]
+        for value in ("T-1", "abc1234", "staging", "2026-12-14", "1 proven", "1 unclear", "0 missing", "0 failed"):
+            self.assertIn(value, header)
+
+    def test_counts_include_failed_steps_and_checker_missing_lines(self):
+        run = summarize.load_run(self.proof("fail"))
+        v = verdict("proven", "proven", steps=["Given a book exists", "Then stock = 5"])
+        v["steps"].append({"scenario": "Adjust stock", "step": "Then the log shows it", "status": "missing", "note": ""})
+        html = summarize.render_html(run, v, META)
+        self.assertIn("1 failed", html)
+        self.assertIn("1 missing", html)
+
+    def test_step_rows_have_a_bordered_thumbnail_that_opens_full_size_without_a_second_copy(self):
+        html = self.html(verdict("proven", "proven"))
+        uri = "data:image/png;base64," + base64.b64encode(PNG).decode()
+        self.assertEqual(html.count(uri), 2)  # two steps, one embed each
+        self.assertIn('class="thumb"', html)
+        self.assertIn(":target", html)
+        self.assertIn('href="#shot-1"', html)
+        self.assertIn('id="shot-1"', html)
+        self.assertRegex(html, r"\.thumb[^}]*border")
+        self.assertNotIn("<script", html)
+
+    def test_checklist_rows_come_before_any_full_size_section(self):
+        html = self.html(verdict("proven", "proven"))
+        self.assertLess(html.index("<h2>"), html.index('class="thumb"'))
+        self.assertLess(html.index('class="step'), html.index('class="thumb"'))
+
+    def test_step_without_screenshot_says_so(self):
+        run = summarize.Run(scenarios=[summarize.Scenario("S", [summarize.Step("Given x", "passed", "", "S")])])
+        self.assertIn("no screenshot", summarize.render_html(run, None, META))
+
+    def test_test_data_is_at_the_bottom(self):
+        html = self.html(verdict("proven", "proven"))
+        self.assertLess(html.rindex('class="step'), html.index("Test data created"))
+
+
 if __name__ == "__main__":
     unittest.main()

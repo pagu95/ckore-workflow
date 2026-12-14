@@ -27,13 +27,15 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'content-type': 'text/html' });
   if (req.url === '/leave') return res.end(`<a id="stuck" href="${other}/stuck">stuck</a> <a id="bounce" href="${other}/bounce">bounce</a>`);
   if (req.url === '/stuck') return res.end('<h1>Other host</h1>');
+  // A guarded page that, after load, sends you to a login page on the same host from script, as an SPA router does.
+  if (req.url === '/guarded') return res.end(`<h1>Loading</h1><script>setTimeout(() => { history.replaceState(null, '', '/login?next=/guarded'); document.querySelector('h1').textContent = 'Sign in'; }, 200)</script>`);
   // Lands on the other host, then returns to the expected one from script.
   if (req.url === '/bounce') return res.end(`<script>location.href = 'http://127.0.0.1:${server.address().port}/'</script>`);
   res.end('<h1>Selftest page</h1><div style="height:3000px"></div>');
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 
-const env = { ...process.env, PROOF_DIR: proofDir, PROOF_BASE_URL: `http://127.0.0.1:${server.address().port}` };
+const env = { ...process.env, PROOF_DIR: proofDir, PROOF_BASE_URL: `http://127.0.0.1:${server.address().port}`, PROOF_LOGIN_PATH: '/login' };
 const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 // Async spawn: a sync one would block this process's event loop, and with it the server.
 const run = await new Promise((resolve) => {
