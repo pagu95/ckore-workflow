@@ -59,6 +59,7 @@ Done when: a test that fails today passes, and the PR touches only the files the
 | "How does X work", "why is it like this", "where should this live" | `ckore-explain` |
 | Something is broken or failing | `ckore-diagnose` |
 | Start of any feature or behaviour change, backend or UI | `ckore-design` (offers browser mockups for visual questions) |
+| A foggy idea whose decisions need more than one session (research, prototypes, someone not here) | `ckore-map` (usually offered by `ckore-design`; "map this" starts one) |
 | A design question you could answer by looking or running | `ckore-prototype` (from inside `ckore-design`) |
 | A menu, drawer, overlay or anything that animates in or out | `ckore-motion` (from inside `ckore-design`, `ckore-tdd` and `ckore-review`) |
 | Rename, extract, dedupe, replace an internal API, no new behaviour | `ckore-refactor` |
