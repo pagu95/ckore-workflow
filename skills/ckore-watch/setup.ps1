@@ -37,7 +37,7 @@ if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
     if ($LASTEXITCODE -ne 0) {
         Write-Output 'NVIDIA GPU found: installing CUDA libraries for Whisper...'
         & $py -m pip install -q --disable-pip-version-check nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"
-        if ($LASTEXITCODE -ne 0) { Write-Output 'CUDA libraries failed to install; Whisper will use the CPU.' }
+        if ($LASTEXITCODE -ne 0) { Write-Output 'CUDA libraries failed to install; watch.py will use the CPU (it skips the GPU without them).' }
     }
 }
 

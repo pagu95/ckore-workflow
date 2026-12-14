@@ -10,13 +10,13 @@ Claude can't see or hear video. `watch.py` turns it into text and pictures: Whis
 
 ## 1. Setup (once per machine)
 
-Run `powershell -NoProfile -File ~/.claude/skills/ckore-watch/setup.ps1`. It prints `VIDEO_PY=<path>`; use that Python below. It only installs what is missing, and adds the CUDA libraries when an NVIDIA card is present.
+Run `powershell -NoProfile -File "$env:USERPROFILE\.claude\skills\ckore-watch\setup.ps1"` (Windows PowerShell doesn't expand `~` for programs). It prints `VIDEO_PY=<path>`: paste that path into the commands below, since shell variables don't survive between tool calls. It only installs what is missing, and adds the CUDA libraries when an NVIDIA card is present.
 - `MISSING ffmpeg`: offer to run the `winget` line it prints, then the user opens a new terminal.
 - Not Windows: make a venv in `~/.claude/video-tools/venv` with `pip install yt-dlp faster-whisper`, and install ffmpeg with the system package manager.
 
 ## 2. Run
 
-`& $VIDEO_PY -I ~/.claude/skills/ckore-watch/watch.py "<url-or-file>"` (PowerShell timeout 600000). It prints `RUN_DIR=...` and a stats line. A 40 s reel takes ~10 s on a GPU, a 15 min video ~2 min; on CPU about 10x longer, so run anything over 10 minutes in the background.
+`& "<VIDEO_PY>" -I "$env:USERPROFILE\.claude\skills\ckore-watch\watch.py" "<url-or-file>"` (PowerShell timeout 600000). It prints `RUN_DIR=...` and a stats line. A 40 s reel takes ~10 s on a GPU, a 15 min video ~2 min; on CPU about 10x longer, so run anything over 10 minutes in the background.
 
 | Option | When |
 |---|---|
@@ -25,7 +25,10 @@ Run `powershell -NoProfile -File ~/.claude/skills/ckore-watch/setup.ps1`. It pri
 | `--cookies-from-browser firefox` | the site wants a login (Instagram often does). Ask the user first: it reads their browser's login. Chrome only works while Chrome is closed |
 | `<run-dir> --zoom 09:38-09:48 --every 3` | something shown on screen but never said (a price list, code, settings): extra frames from an earlier run |
 
-When a download fails: run setup with `-Update` (sites change and old yt-dlp stops working), then try cookies, then ask the user for the file.
+A failed download exits with code 2 and a `DOWNLOAD_FAILED: <reason>` line, and leaves no run folder. Act on the reason:
+- private, removed, unavailable or geo-blocked: tell the user plainly; don't retry.
+- login or "rate-limit": ask to use `--cookies-from-browser` (above).
+- anything else, such as an extractor error or HTTP 403: run setup with `-Update` (sites change and old yt-dlp stops working) and try once more, then ask the user for the file.
 
 ## 3. Read
 
@@ -46,4 +49,4 @@ Pick the mode from what the user asked; **discuss** when they didn't say. Every 
 
 ## Disk
 
-Each run keeps its video in `~/.claude/video-tools/runs/<stamp>-<slug>/` so `--zoom` works later. Nothing deletes runs automatically; the user can clear the folder any time.
+Each run lives in `~/.claude/video-tools/runs/<stamp>-<slug>/`. A URL run keeps the downloaded video there so `--zoom` works later; a local-file run only records the file's path, so zoom works while the file stays where it is. Nothing deletes runs automatically; the user can clear the folder any time.
