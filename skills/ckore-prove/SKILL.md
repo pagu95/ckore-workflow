@@ -10,7 +10,7 @@ Runs the change's scenarios in a browser, one `step()` per Given/When/Then line,
 
 Overall verdict is one of **Proven**, **Not proven** or **Not checked**. A step that failed or that the checker could not prove is never shown as a tick.
 
-Privacy: screenshots that you or the checker read are sent to Anthropic. Recordings and traces stay on disk.
+Privacy: screenshots that you or the checker read are sent to Anthropic. Recordings and traces stay on disk. Traces, videos and `report\` hold the signed-in session's cookies: never share them, only `proof.html` and `pr-proof.md`.
 
 **Profile.** Read the active profile's `## Acceptance proof`: targets, start commands, URLs, whether specs go into the repo, `publish proof`, and a cleanup step. If there is none, take what you need from the project's CLAUDE.md and ask for the rest.
 
@@ -40,7 +40,7 @@ Write one spec per scenario into `<proof dir>\specs`. Import `test`, `expect`, `
 - One `step("Given/When/Then line", async () => { ... })` per line of the scenario, worded as in the scenario. The kit takes a screenshot titled `screenshot: <title>` after each step.
 - Name test data with `proofName(label)` (`proof-<YYYYMMDD>-<label>`) and call `await recordCreated(kind, name)` (it is async) for everything created.
 - A step must assert something the user would look at, not only click.
-- Specs go into the project repo only when the profile names a path; otherwise they stay in the proof dir.
+- Specs go into the project repo only when the profile names a path; otherwise they stay in the proof dir. A repo copy imports `'proof-kit'`, which the project can't resolve, so it is a reference copy, not part of the project's own test run.
 
 ## 5. Run
 
