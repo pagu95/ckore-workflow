@@ -113,6 +113,13 @@ def _verdict_status(verdict, scenario, step):
     return "missing"
 
 
+def _verdict_note(verdict, scenario, step):
+    for v in (verdict or {}).get("steps", []):
+        if v.get("scenario") == scenario and v.get("step") == step:
+            return v.get("note") or ""
+    return ""
+
+
 def _ok(step_status, verdict_status):
     return step_status == "passed" and verdict_status == "proven"
 
@@ -163,6 +170,8 @@ def render_html(run, verdict, meta):
     mark = _mark_for(run, verdict)
     out = ["<!doctype html>", '<html><head><meta charset="utf-8"><title>Proof %s</title></head><body>' % e(meta.get("ticket", "")),
            "<h1>%s</h1>" % e(overall(run, verdict)),
+           # report/ holds the session's cookies, so it never leaves this machine; the link only works locally.
+           '<p><a href="report/index.html">Full Playwright report, local only</a></p>',
            "<p>%s</p>" % e(" | ".join(str(meta[k]) for k in ("ticket", "commit", "target", "base_url", "date") if meta.get(k)))]
     extra = _unmatched(run, verdict)
     titles = [sc.title for sc in run.scenarios]
@@ -173,6 +182,9 @@ def render_html(run, verdict, meta):
                 continue
             for s in sc.steps:
                 out.append("<h3>%s %s</h3>" % (mark(s), e(s.title)))
+                note = _verdict_note(verdict, s.scenario, s.title)
+                if note:
+                    out.append('<p class="note">Checker: %s</p>' % e(note))
                 out += ["<p>%s: %s</p>" % (e(k), e(v)) for k, v in s.measured]
                 uri = _image_uri(s.screenshot)
                 if uri:

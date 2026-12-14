@@ -244,5 +244,27 @@ class Rendering(Base):
             self.assertIn("Βιβλίο", f.read())
 
 
+class ReportLinkAndNotes(Base):
+    def test_html_links_the_local_report_right_under_the_verdict(self):
+        html = summarize.render_html(summarize.load_run(self.proof()), verdict("proven", "proven"), META)
+        link = '<a href="report/index.html">Full Playwright report, local only</a>'
+        self.assertIn(link, html)
+        self.assertLess(html.index("<h1>"), html.index(link))
+        self.assertLess(html.index(link), html.index("<h2>"))
+
+    def test_checker_note_shows_under_its_step_escaped(self):
+        run = summarize.load_run(self.proof())
+        v = verdict("proven", "unclear")
+        v["steps"][1]["note"] = "Blank page <no> stock shown"
+        html = summarize.render_html(run, v, META)
+        title = html.index(summarize.htmllib.escape("Then \"Βιβλίο\" / stock = 5"))
+        note = html.index("Blank page &lt;no&gt; stock shown")
+        self.assertLess(title, note)
+
+    def test_no_note_paragraph_when_note_is_empty(self):
+        html = summarize.render_html(summarize.load_run(self.proof()), verdict("proven", "proven"), META)
+        self.assertNotIn('class="note"', html)
+
+
 if __name__ == "__main__":
     unittest.main()
