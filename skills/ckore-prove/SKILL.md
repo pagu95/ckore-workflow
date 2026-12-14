@@ -35,10 +35,10 @@ Pick the target from the profile's `## Acceptance proof`; ask if there are sever
 
 ## 4. Specs
 
-Write one spec per scenario into `<proof dir>\specs`. Import `test`, `expect`, `step`, `proofName` and `recordCreated` from the runner's `proof-kit`.
+Write one spec per scenario into `<proof dir>\specs`. Import `test`, `expect`, `step`, `proofName` and `recordCreated` from `'proof-kit'`. Specs live outside the runner, so before running write `<proof dir>\tsconfig.json` with `{"compilerOptions": {"baseUrl": ".", "paths": {"proof-kit": ["<runner dir>/proof-kit.ts"]}}}` (forward slashes in the path).
 
 - One `step("Given/When/Then line", async () => { ... })` per line of the scenario, worded as in the scenario. The kit takes a screenshot titled `screenshot: <title>` after each step.
-- Name test data with `proofName(label)` (`proof-<YYYYMMDD>-<label>`) and call `recordCreated(kind, name)` for everything created.
+- Name test data with `proofName(label)` (`proof-<YYYYMMDD>-<label>`) and call `await recordCreated(kind, name)` (it is async) for everything created.
 - A step must assert something the user would look at, not only click.
 - Specs go into the project repo only when the profile names a path; otherwise they stay in the proof dir.
 
