@@ -29,7 +29,7 @@ const server = http.createServer((req, res) => {
   if (req.url === '/stuck') return res.end('<h1>Other host</h1>');
   // Lands on the other host, then returns to the expected one from script.
   if (req.url === '/bounce') return res.end(`<script>location.href = 'http://127.0.0.1:${server.address().port}/'</script>`);
-  res.end('<h1>Selftest page</h1>');
+  res.end('<h1>Selftest page</h1><div style="height:3000px"></div>');
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 
@@ -54,6 +54,7 @@ const walk = (suite) => {
 for (const s of results.suites ?? []) walk(s);
 if (!names.includes('screenshot: open the "page" / α')) problems.push('no attachment "screenshot: open the "page" / α"');
 if (!names.includes('created')) problems.push('no attachment "created"');
+if (!names.includes('measured: measure a value')) problems.push('no attachment "measured: measure a value"');
 
 console.log(problems.length ? `SELFTEST FAIL: ${problems.join('; ')}` : 'SELFTEST PASS');
 console.log(`results: ${path.join(proofDir, 'results.json')}`);
