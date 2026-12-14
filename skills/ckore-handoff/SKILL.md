@@ -33,6 +33,7 @@ Expected end state / done when: <verbatim from the user>
 Decisions (settled): <≤8 bullets, each ending with its evidence: commit, file:line or query>
 Rejected (and why): <≤4 bullets — so they aren't re-proposed>
 Motion: <the design's `Motion:` line from `ckore-motion` step 1, copied verbatim; "none" when nothing animates>
+## Scenarios (optional): <Given/When/Then list for `ckore-prove`, or "none">
 Verified: <command run → result quoted>
 Not verified / open: <…>
 Next step: <the first concrete action>
