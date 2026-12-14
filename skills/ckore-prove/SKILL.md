@@ -31,7 +31,7 @@ Pick the target from the profile's `## Acceptance proof`; ask if there are sever
 ## 3. Runner and sign-in
 
 - If `%USERPROFILE%\.claude\proofs\.runner` is missing, run `powershell -NoProfile -File "$env:USERPROFILE\.claude\skills\ckore-prove\runner\setup.ps1"`.
-- If the target needs a login and its auth file is missing, or the last run printed `PROOF_SIGNIN_NEEDED`, run `node signin.mjs <target> <url>` from the runner dir. A visible Chrome opens and the user signs in there. Claude never types a password, a code or a token.
+- If the target needs a login and its auth file is missing, or the last run printed `PROOF_SIGNIN_NEEDED`, run `node signin.mjs <target> <login url>` from the runner dir (with `PROOF_LOGIN_PATH` set if the profile names one). A visible Chrome opens and the user signs in there. The window closes by itself once it is back on the app off the login page; the user can also close it. It is a fresh Chrome profile: the user's own profile can't be automated, so Google sign-in starts from a signed-out Google. Claude never types a password, a code or a token.
 
 ## 4. Specs
 
