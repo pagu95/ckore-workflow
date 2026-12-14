@@ -1,0 +1,29 @@
+{
+  "suites": [
+    {
+      "title": "stock.spec.ts",
+      "specs": [
+        {
+          "title": "Adjust stock",
+          "tests": [
+            {
+              "results": [
+                {
+                  "status": "failed",
+                  "steps": [
+                    {"title": "Given a book exists", "category": "test.step"},
+                    {"title": "Then stock = 5", "category": "test.step", "error": {"message": "expected 5, got 4"}}
+                  ],
+                  "attachments": [
+                    {"name": "screenshot: Given a book exists", "contentType": "image/png", "path": "shot1.png"},
+                    {"name": "screenshot: Then stock = 5", "contentType": "image/png", "path": "shot2.png"}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
