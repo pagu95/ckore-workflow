@@ -1,11 +1,11 @@
 ---
 name: ckore-review
-description: The one pre-PR review for a branch, covering Standards (repo rules, smells, security and data safety) and Spec (does it do what the ticket asked, and nothing more), in exactly two parallel subagents, plus how to act on review findings. Use when the user asks to review a branch, the diff or a PR, before opening a PR, or when responding to review comments. Replaces code-review, security-review and requesting-code-review run back to back.
+description: The one pre-PR review for a branch, covering Standards (repo rules, smells, security and data safety) and Spec (does it do what the ticket asked, and nothing more), in exactly two parallel subagents, plus how to act on review findings and an optional scored UI audit of a rendered page. Use when the user asks to review a branch, the diff or a PR, before opening a PR, or when responding to review comments. Replaces code-review, security-review and requesting-code-review run back to back.
 ---
 
 # Review
 
-Built on Matt Pocock's two-axis `code-review`, with parts of superpowers `requesting-code-review`, `receiving-code-review` and `verification-before-completion`, the built-in `security-review`, pstack's principles, one rule from DietrichGebert's ponytail and the quiet-regression checks from Garry Tan's gstack. It has a fixed budget: **two subagents, one pass, a short report**. Don't spawn more agents, and don't re-run the review unless code changed since the last one.
+Built on Matt Pocock's two-axis `code-review`, with parts of superpowers `requesting-code-review`, `receiving-code-review` and `verification-before-completion`, the built-in `security-review`, pstack's principles, one rule from DietrichGebert's ponytail and the quiet-regression checks from Garry Tan's gstack. The front-end craft checks and the UI audit (step 6) come from a trial of pbakaus's impeccable, rewritten here. It has a fixed budget: **two subagents, one pass, a short report**. Don't spawn more agents, and don't re-run the review unless code changed since the last one.
 
 **Profile.** Read the active profile in `~/.claude/profiles/`. Its sections "Branches and commits" and "Data store risks" fill in the specifics below. If no profile matches, use the project's CLAUDE.md.
 
@@ -16,7 +16,7 @@ Built on Matt Pocock's two-axis `code-review`, with parts of superpowers `reques
 
 ## 2. Gather the inputs (no agents yet)
 
-- **Spec**: the ticket text or the agreed decisions from this conversation, the handoff file, or the ticket id in the branch or commits. If there's none, the Spec axis reports "no spec". If the spec or handoff has Scenarios (Acceptance proof: yes) and no folder matches `~/.claude/proofs/<ticket>-*`, remind the user once that `/ckore-prove` is available; never block on it.
+- **Spec**: the ticket text or the agreed decisions from this conversation, the handoff file, or the ticket id in the branch or commits. If there's none, the Spec axis reports "no spec".
 - **Standards**: the root `CLAUDE.md` and every area `CLAUDE.md` on a path the diff touches, including their gotchas sections, plus the profile's "Data store risks".
 
 ## 3. Two subagents in parallel (one message, model: opus, effort: high)
@@ -52,6 +52,13 @@ Add this to both prompts:
   - a native element (`<dialog>`, popover, `<details>`) re-implemented by hand
   - Optional: `npx -y modern-web-guidance@latest legacy-scan <file> --json` on each changed frontend file, never the whole repo. A scan finding is a claim: report it only when its `keepWhen`/`dropWhen` rubric and the surrounding code agree.
 - **Motion** (`ui-motion`), only when the diff animates something (a `transition`, `@keyframes`, `@starting-style`, or a menu or overlay that opens and closes): the checks in the `ckore-motion` skill's step 5 (`~/.claude/skills/ckore-motion/SKILL.md`), labelled "possible" unless a rule is plainly broken.
+- **Front-end craft** (`ui-craft`), only when the diff changes markup or CSS. A brand rule or the spec overrides any line here.
+  - Contrast is computed, never judged by eye. For each text and background pair the diff sets, work out the WCAG ratio from the CSS values. Include button text, placeholders, small labels and the lightest stop of any gradient behind text. Below 4.5:1 for body text, or 3:1 for large text and control borders, is hard.
+  - Every field a user types in or picks from has a visible label tied to it, by `<label>` or `aria-labelledby`. A placeholder is not a label (hard).
+  - A message that appears after submit, error or success, sits in a `role="status"` or `aria-live` region, so a screen reader announces it. `aria-describedby` alone doesn't announce it (hard).
+  - The page has one `<main>` (possible).
+  - Template patterns (possible): a small-caps label above every heading, gradient-filled headline text, emoji used as icons, 01/02/03 step numbers, a grid of same-size icon cards, a coloured side bar on a callout.
+  - Sample data in a mockup or chart says it is sample data (possible).
 - **Smells.** Always label these "possible X", never as hard violations:
   - duplicated logic (`duplicated-logic`)
   - speculative generality, plus validators, guards or parsers beyond what the spec needs (`speculative-generality`)
@@ -97,3 +104,25 @@ Keep the two axes separate and don't rerank across them. Leave out empty section
 - **Push back with evidence** when a finding is wrong.
 - **Fix one at a time:** blocking first, simple next, complex last. Test after each one.
 - **Keep replies short.** No "You're right!" and no thanks; state the fix in one line. On GitHub, reply inside the comment thread, not as a new top-level comment.
+
+## 6. Optional UI audit
+
+Run it when the user asks, or offer it once when the branch adds a public page. It checks the rendered page, which the diff review can't see. Do it yourself after step 4, not as a third agent. Open the page in the browser pane at 375 px and 1440 px wide and look at every screenshot.
+
+Score five dimensions from 0 (broken) to 4 (nothing to fix):
+
+1. Accessibility: the `ui-craft` checks above, plus keyboard focus you can see and touch targets of at least 24 px.
+2. Performance: font weights and files loaded, image sizes, effects that repaint the whole page on scroll.
+3. Theming: colours and spacing come from tokens, not hard-coded values.
+4. Responsive: no sideways scroll at 375 px, and nothing fixed-size pushes the content below the first screen.
+5. Integrity: remove the product name and copy. Could the page belong to any product in its category? If yes, the integrity verdict is fail and the dimension scores 1 or less.
+
+Rank each finding by what it costs a user. P0 means someone can't complete the page's main task. P1 is a WCAG A or AA failure, or a broken flow. P2 is a template pattern or a degraded experience. P3 is polish.
+
+```
+UI audit — NN/20 (integrity: pass|fail)
+| Dimension | Score | Worst finding |
+- [P1] file:line — what fails, with the measured value — fix
+```
+
+Fix P0 and P1 on this branch. List P2 and P3 for the user to choose.
