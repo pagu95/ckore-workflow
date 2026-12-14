@@ -1,6 +1,6 @@
 ---
 name: ckore-design
-description: Turn a ticket, feature idea or UI change into agreed decisions and a short spec before any code. Short numbered question rounds with recommended answers, a scope check, 2–3 approaches, a design of 15 lines or fewer, browser mockups on demand for visual questions, and a size gate that sends big features to a fresh `/ckore-build` session. Use at the start of any feature or behaviour change, backend or UI, or when the user says "design", "grill me" or "brainstorm". Replaces grill and brainstorming. Bugs go to `ckore-diagnose`.
+description: Turn a ticket, feature idea or UI change into agreed decisions and a short spec before any code. Short numbered question rounds with recommended answers, a scope check, 2–3 approaches, a design of 15 lines or fewer, browser mockups on demand for visual questions, and a size gate that sends big features to a fresh `/ckore-build` session. Offers a `ckore-map` when decisions need more than one session. Use at the start of any feature or behaviour change, backend or UI, or when the user says "design", "grill me" or "brainstorm". Replaces grill and brainstorming. Bugs go to `ckore-diagnose`.
 ---
 
 # Design
@@ -19,7 +19,7 @@ The approval gate and the size gate (step 6) always apply. Steps 1–4 are the o
 - A fork whose answer you could **observe** (which layout fits, whether a state model holds, whether it's fast enough) goes to `ckore-prototype`, not to a question round. Ask only taste and product calls.
 - **Frontend?** If the work builds UI, CSS or client JS, run `npx -y modern-web-guidance@latest search "<2–5 word capability>"` (no framework or app nouns), then `retrieve "<id>[,<id>]"`, before step 3, so the approaches use platform primitives (`<dialog>`, popover, container queries) and not hand-rolled ones. Browser policy: the profile's "Browser support", else Baseline Widely available. Not for SQL, API handlers, CI or config.
 - **Motion?** If the UI adds navigation (a menu, drawer, tab bar, sticky header), an overlay or popover, or anything that animates (in or out, or on hover), read the `ckore-motion` skill (step 1 and its catalogue) before step 3, so the approaches name a catalogue pattern and match the site's existing motion.
-- **Scope check:** if the request is several independent pieces (for example, a new API plus a dashboard page plus a cron job), say so in 3 lines or fewer, propose the order, and design only the first piece.
+- **Scope check:** if the request is several independent pieces (for example, a new API plus a dashboard page plus a cron job), say so in 3 lines or fewer, propose the order, and design only the first piece. If later pieces depend on decisions in earlier ones, offer a map instead (step 2, "Fog").
 - **Visual?** If later questions will be about layouts, screens or flows the user would understand better by seeing than by reading, offer the visual companion once, in its own short message (see "Visual companion" below).
 
 ## 2. Question rounds
@@ -36,6 +36,7 @@ Treat the open decisions as a tree. The **frontier** is every decision whose pre
 - Add nothing between the questions: no preamble, no recap.
 - A question that depends on an unanswered one, or on a running lookup, waits for a later round. Ask the rest now.
 - The rounds are done only when the frontier is empty and nothing is silently assumed.
+- **Fog.** Offer a map when a question needs research, a prototype or someone who isn't here; when the scope check found pieces that depend on each other; or when after ~3 rounds the frontier still grows. Say once: "This has fog: <the open questions>. Chart a map?" On yes, run `ckore-map` chart mode and pass the answers settled so far as resolved tickets. A question you can't word sharply yet is fog, not a question: note it, don't ask it.
 - For a visual question with the companion running, put the options in the browser and keep the terminal question to one line ("Which layout, A, B or C? → B").
 
 ## 3. Approaches
@@ -71,7 +72,7 @@ For a reversible choice inside the approved scope, decide it yourself, state it 
 ## 5. Approve, write the spec, pick the next step
 
 1. Ask once: "Agreed?" If the user changes anything, update and ask again.
-2. Write the agreed design in the `ckore-handoff` format at `~/.claude/handoffs/<TICKET>-<YYYY-MM-DD>.md`. The decisions, rejected approaches, design and "done when" go there. This file is the spec, and it survives compaction. Don't write or commit a spec into the repo unless the user asks.
+2. Write the agreed design in the `ckore-handoff` format at `~/.claude/handoffs/<TICKET>-<YYYY-MM-DD>.md`. The decisions, rejected approaches, design and "done when" go there. This file is the spec, and it survives compaction. Don't write or commit a spec into the repo unless the user asks. When the design came from a `ckore-map` map, each decision links its ticket.
 3. The spec is ready when it has no TBDs, no contradictions, no requirement that reads two ways, and is small enough for one implementation plan.
 4. **Name pairs.** If the design calls something by a word the code doesn't use (e.g. the product says "store", the table is `shops`, the code says "tenant"), add a "done when" item: one line pairing the words in the touched area's `CLAUDE.md`, unless it's already there. If the area (the deepest folder holding the files that use the word) has no `CLAUDE.md`, create one with a `## Gotchas` heading and just that line under it, so `ckore-build` reads it. Don't fall back to the root file. Put the pair where the word is used, not in a glossary. A separate glossary file was rejected because a second definition drifts from the first (2026-11-05).
 5. If the work is more than a few hours, write the plan by [PLAN.md](PLAN.md) (read it only then). Then run the size gate.
