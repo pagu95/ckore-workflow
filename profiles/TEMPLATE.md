@@ -29,6 +29,9 @@ Copy this file to `~/.claude/profiles/<name>.md` and fill in what applies. Leave
 ## Project skills
 <!-- repo skills the workflow hands off to: shared-lib changes, finishing a feature, context upkeep, knowledge base -->
 
+## Acceptance proof
+<!-- for `ckore-prove`. Targets: name, URL, start command or "deployed by the user" (the skill never deploys). Sign-in: the user signs in once with the runner's signin.mjs; saved to ~/.claude/proofs/.auth/<target>.json. Cleanup: command for test data the specs create, or "none". Specs path: folder in the repo, or "none" (specs stay in the proof folder). `publish proof: yes|no` (yes = offer a private claude.ai page) -->
+
 ## Guardrails
 <!-- mechanical mistakes worth a hook (input for `ckore-correct`) -->
 

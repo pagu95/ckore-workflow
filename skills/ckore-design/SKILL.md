@@ -34,6 +34,7 @@ Treat the open decisions as a tree. The **frontier** is every decision whose pre
 - Word each question so that "yes" accepts your recommendation. The user replies "1 yes, 2 no: X, 3 yes".
 - Round 1 covers **expected end state** and **done when**, unless the user already gave them. Without them one design grew for ~$12 before shrinking to a +29/−1 fix (2026-10-12, L4).
 - Add nothing between the questions: no preamble, no recap.
+- When the change has a user-facing flow, add: "**Acceptance proof with `ckore-prove`?** Costs about 60–150k tokens (~$1–4) for 3–5 scenarios; re-runs are cheap." → no, unless it's a UI change or user flow. The answer goes into done-when as "Acceptance proof: yes/no". It's optional, never a gate.
 - A question that depends on an unanswered one, or on a running lookup, waits for a later round. Ask the rest now.
 - The rounds are done only when the frontier is empty and nothing is silently assumed.
 - **Fog.** Offer a map when a question needs research, a prototype or someone who isn't here; when the scope check found pieces that depend on each other; or when after ~3 rounds the frontier still grows. Say once: "This has fog: <the open questions>. Chart a map?" On yes, run `ckore-map` chart mode and pass the answers settled so far as resolved tickets. A question you can't word sharply yet is fog, not a question: note it, don't ask it.
@@ -66,13 +67,14 @@ Present the chosen approach once, not section by section. Cover only what applie
 - **Tests**: the seam each behaviour is tested at
 - **Guides**: the Modern Web Guidance ids the frontend units follow, and the fallback for anything not Widely available
 - **Motion**: the one-line `Motion:` record from `ckore-motion` step 1
+- **Scenarios**: only when "Acceptance proof: yes". Given/When/Then lines beside the user flows, 3–5
 
 For a reversible choice inside the approved scope, decide it yourself, state it in one line and move on. Pause only for irreversible things: prod writes, force-pushes, deploys, messages to customers.
 
 ## 5. Approve, write the spec, pick the next step
 
 1. Ask once: "Agreed?" If the user changes anything, update and ask again.
-2. Write the agreed design in the `ckore-handoff` format at `~/.claude/handoffs/<TICKET>-<YYYY-MM-DD>.md`. The decisions, rejected approaches, design and "done when" go there. This file is the spec, and it survives compaction. Don't write or commit a spec into the repo unless the user asks. When the design came from a `ckore-map` map, each decision links its ticket.
+2. Write the agreed design in the `ckore-handoff` format at `~/.claude/handoffs/<TICKET>-<YYYY-MM-DD>.md`. The decisions, rejected approaches, design and "done when" go there. This file is the spec, and it survives compaction. On "Acceptance proof: yes", the scenarios go in its `## Scenarios` section. Don't write or commit a spec into the repo unless the user asks. When the design came from a `ckore-map` map, each decision links its ticket.
 3. The spec is ready when it has no TBDs, no contradictions, no requirement that reads two ways, and is small enough for one implementation plan.
 4. **Name pairs.** If the design calls something by a word the code doesn't use (e.g. the product says "store", the table is `shops`, the code says "tenant"), add a "done when" item: one line pairing the words in the touched area's `CLAUDE.md`, unless it's already there. If the area (the deepest folder holding the files that use the word) has no `CLAUDE.md`, create one with a `## Gotchas` heading and just that line under it, so `ckore-build` reads it. Don't fall back to the root file. Put the pair where the word is used, not in a glossary. A separate glossary file was rejected because a second definition drifts from the first (2026-11-05).
 5. If the work is more than a few hours, write the plan by [PLAN.md](PLAN.md) (read it only then). Then run the size gate.

@@ -1,0 +1,35 @@
+{
+  "suites": [
+    {
+      "title": "stock.spec.ts",
+      "suites": [
+        {
+          "title": "Stock",
+          "specs": [
+            {
+              "title": "Adjust stock",
+              "tests": [
+                {
+                  "results": [
+                    {
+                      "status": "passed",
+                      "steps": [
+                        {"title": "Given a book \"Βιβλίο\" exists", "category": "test.step"},
+                        {"title": "Then \"Βιβλίο\" / stock = 5", "category": "test.step"}
+                      ],
+                      "attachments": [
+                        {"name": "screenshot: Given a book \"Βιβλίο\" exists", "contentType": "image/png", "path": "shot1.png"},
+                        {"name": "screenshot: Then \"Βιβλίο\" / stock = 5", "contentType": "image/png", "path": "shot2.png"},
+                        {"name": "created", "contentType": "application/json", "body": "{\"kind\": \"book\", \"name\": \"Test book 1\"}"}
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
