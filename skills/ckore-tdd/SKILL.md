@@ -11,6 +11,12 @@ Built on superpowers `test-driven-development`, Matt Pocock's `tdd`, poteto's `t
 
 **Frontend code.** Before writing UI, CSS or client JS, run `npx -y modern-web-guidance@latest retrieve "<ids the spec names>"`; with no ids, `search "<2–5 word capability>"` first. Follow the guide and its fallbacks under the profile's "Browser support" (default: Baseline Widely available), and credit the guide id in the commit and the PR body. Not for SQL, API handlers, CI or config. If the change animates a menu, overlay or transition, follow the `ckore-motion` skill (steps 2–4): test the behaviour and the end state, never timings.
 
+**UI self-check.** Before you call a UI task done, check the markup and CSS you wrote:
+- Compute the contrast ratio of each text colour on its background from the CSS values: 4.5:1 for body text, 3:1 for large text.
+- Every field a user types in or picks from has a visible label tied to it.
+- A message that appears after submit, error or success, sits in a `role="status"` or `aria-live` region.
+- None of the template patterns in `ckore-review`'s `ui-craft` list unless the brief asks for one.
+
 ## The loop, per behaviour
 
 1. **Red.** Write one test for one behaviour, through the public interface a caller uses (the component, the service method, the API handler), not a private helper.
