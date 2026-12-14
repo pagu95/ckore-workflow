@@ -151,6 +151,34 @@ class Loading(Base):
         self.assertEqual(summarize.load_run(d).created, [{"kind": "book", "name": "Βιβλίο 2"}])
 
 
+class Measured(Base):
+    STEP = 'Then "Βιβλίο" / stock = 5'
+
+    def proof_measured(self):
+        d = self.proof()
+        data = json.load(open(os.path.join(d, "results.json"), encoding="utf-8"))
+        atts = data["suites"][0]["suites"][0]["specs"][0]["tests"][0]["results"][0]["attachments"]
+        atts.append({"name": "measured: " + self.STEP, "contentType": "application/json",
+                     "body": base64.b64encode(json.dumps({"label": "padding <x>", "value": "45px"}).encode()).decode()})
+        atts.append({"name": "measured: " + self.STEP, "contentType": "application/json",
+                     "body": json.dumps({"label": "cards", "value": 3})})
+        with open(os.path.join(d, "results.json"), "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        return d
+
+    def test_measured_values_are_collected_per_step(self):
+        run = summarize.load_run(self.proof_measured())
+        steps = run.scenarios[0].steps
+        self.assertEqual(steps[0].measured, [])
+        self.assertEqual(steps[1].measured, [("padding <x>", "45px"), ("cards", "3")])
+
+    def test_measured_values_render_in_html_escaped_and_in_pr(self):
+        run = summarize.load_run(self.proof_measured())
+        self.assertIn("padding &lt;x&gt;: 45px", summarize.render_html(run, None, META))
+        pr = summarize.render_pr(run, None, META)
+        self.assertIn("- ✓ " + self.STEP + "\n  - padding <x>: 45px\n  - cards: 3\n", pr)
+
+
 class Rendering(Base):
     def test_pr_checklist_and_test_data(self):
         run = summarize.load_run(self.proof())

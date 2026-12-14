@@ -17,6 +17,7 @@ class Step:
     status: str
     screenshot: str = ""
     scenario: str = ""
+    measured: list = field(default_factory=list)
 
 
 @dataclass
@@ -63,12 +64,18 @@ def _walk(suite, run, proof_dir):
                 continue
             res = results[-1]
             shots = {}
+            measured = {}
             for att in res.get("attachments", []):
                 name = att.get("name", "")
                 if name == "created":
                     item = _created(att)
                     if item:
                         run.created.append(item)
+                elif name.startswith("measured: "):
+                    item = _created(att)
+                    if item:
+                        measured.setdefault(name[len("measured: "):], []).append(
+                            (str(item.get("label", "")), str(item.get("value", ""))))
                 elif name.startswith("screenshot: "):
                     title = name[len("screenshot: "):]
                     if att.get("body"):
@@ -79,7 +86,8 @@ def _walk(suite, run, proof_dir):
             sc = Scenario(spec.get("title", ""))
             for s in steps:
                 status = "failed" if s.get("error") else "passed"
-                sc.steps.append(Step(s["title"], status, shots.get(s["title"], ""), sc.title))
+                sc.steps.append(Step(s["title"], status, shots.get(s["title"], ""), sc.title,
+                               measured.get(s["title"], [])))
             if res.get("status") not in ("passed", "skipped") and sc.steps \
                     and all(s.status == "passed" for s in sc.steps):
                 sc.steps[-1].status = "failed"
@@ -165,6 +173,7 @@ def render_html(run, verdict, meta):
                 continue
             for s in sc.steps:
                 out.append("<h3>%s %s</h3>" % (mark(s), e(s.title)))
+                out += ["<p>%s: %s</p>" % (e(k), e(v)) for k, v in s.measured]
                 uri = _image_uri(s.screenshot)
                 if uri:
                     out.append('<img src="%s" alt="%s" style="max-width:100%%">' % (uri, e(s.title)))
@@ -186,7 +195,9 @@ def render_pr(run, verdict, meta):
         lines.append("**%s**" % title)
         for sc in run.scenarios:
             if sc.title == title:
-                lines += ["- %s %s" % (mark(s), s.title) for s in sc.steps]
+                for s in sc.steps:
+                    lines.append("- %s %s" % (mark(s), s.title))
+                    lines += ["  - %s: %s" % (k, v) for k, v in s.measured]
         lines += ["- ✗ %s" % step for step in extra.get(title, [])]
         lines.append("")
     lines.append("Commit: %s" % meta.get("commit", ""))
