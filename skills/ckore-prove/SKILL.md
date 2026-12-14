@@ -58,7 +58,7 @@ Write `meta.json` in the proof dir: `{ticket, commit, target, base_url, date, pa
 
 ## 7. Summarise
 
-Run `python "$env:USERPROFILE\.claude\skills\ckore-prove\summarize.py" "<proof dir>"`. It writes `proof.html` and `pr-proof.md` in the proof dir. Open `<proof dir>\report\index.html` for the user (`Start-Process`): the Playwright report, with each step's screenshot, trace and video, is the main view. In chat give the verdict and every step that is not proven, with the checker's note. `proof.html` (which links the report and shows the checker's notes) and `pr-proof.md` are the cookie-free files for sharing; `report\` stays local.
+Run `python "$env:USERPROFILE\.claude\skills\ckore-prove\summarize.py" "<proof dir>"`. It writes `proof.html` and `pr-proof.md` in the proof dir. Open `<proof dir>\proof.html` for the user (`Start-Process`). It is the main view: the verdict badge, the counts and a checklist per scenario, with each step's checker note, measured values and a screenshot thumbnail that opens full size. In chat, give the verdict and every step that is not proven, with the checker's note. `proof.html` links the Playwright report (`report\index.html`, with trace and video), which stays local because it holds the session's cookies. `proof.html` and `pr-proof.md` are the cookie-free files for sharing.
 
 The folder holds `proof.html`, `report\` (Playwright HTML report), a trace and video per scenario, `results.json`, `meta.json`, `verdict.json` and `pr-proof.md`.
 

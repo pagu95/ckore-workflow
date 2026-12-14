@@ -165,36 +165,92 @@ def _image_uri(path):
         return "data:image/png;base64," + base64.b64encode(f.read()).decode("ascii")
 
 
+_CSS = """
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;color:#1f2328;background:#f6f8fa}
+main{max-width:1100px;margin:0 auto;padding:20px 24px 48px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-bottom:12px;border-bottom:1px solid #d0d7de}
+.badge{font-size:20px;font-weight:600;margin:0;padding:4px 14px;border-radius:999px;color:#fff}
+.badge.proven{background:#1a7f37}.badge.not-proven{background:#cf222e}.badge.not-checked{background:#6e7781}
+.meta{color:#57606a}.counts{display:flex;gap:6px}.count{padding:1px 8px;border-radius:6px;background:#eaeef2;font-size:13px}
+.report{margin-left:auto}
+h2{font-size:16px;margin:22px 0 8px}
+.step{display:flex;gap:14px;align-items:flex-start;padding:10px 12px;margin:0 0 6px;background:#fff;border:1px solid #d0d7de;border-radius:8px}
+.step .body{flex:1;min-width:0}
+.title{font-weight:600}.title.ok{color:#1a7f37}.title.bad{color:#cf222e}
+.note{margin:4px 0 0;color:#57606a}.measured{margin:4px 0 0;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.shot{flex:none}
+.thumb{display:block;width:240px;border:1px solid #8c959f;border-radius:4px;background:#fff}
+.noshot{flex:none;width:240px;padding:20px 0;text-align:center;color:#8c959f;border:1px dashed #8c959f;border-radius:4px;font-size:13px}
+.shot .close{display:none}
+.shot:target{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.85)}
+.shot:target .thumb{width:auto;max-width:95vw;max-height:92vh}
+.shot:target .close{display:block;position:fixed;top:12px;right:20px;color:#fff;font-size:28px;text-decoration:none}
+ul{margin:4px 0}
+"""
+
+
+def _row_status(step, verdict):
+    if step.status != "passed":
+        return "failed"
+    if verdict is None:
+        return "not checked"
+    return _verdict_status(verdict, step.scenario, step.title)
+
+
 def render_html(run, verdict, meta):
     e = htmllib.escape
     mark = _mark_for(run, verdict)
-    out = ["<!doctype html>", '<html><head><meta charset="utf-8"><title>Proof %s</title></head><body>' % e(meta.get("ticket", "")),
-           "<h1>%s</h1>" % e(overall(run, verdict)),
-           # report/ holds the session's cookies, so it never leaves this machine; the link only works locally.
-           '<p><a href="report/index.html">Full Playwright report, local only</a></p>',
-           "<p>%s</p>" % e(" | ".join(str(meta[k]) for k in ("ticket", "commit", "target", "base_url", "date") if meta.get(k)))]
+    verdict_text = overall(run, verdict)
     extra = _unmatched(run, verdict)
+    statuses = [_row_status(s, verdict) for sc in run.scenarios for s in sc.steps]
+    statuses += [_verdict_status(verdict, t, step) for t, steps in extra.items() for step in steps]
+    kinds = ("proven", "unclear", "missing", "failed") if verdict is not None else ("not checked", "failed")
+    counts = "".join('<span class="count">%d %s</span>' % (statuses.count(k), k) for k in kinds)
+    meta_text = " · ".join(str(meta[k]) for k in ("ticket", "commit", "target", "date") if meta.get(k))
+    out = ["<!doctype html>",
+           '<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+           "<title>Proof %s</title><style>%s</style></head><body><main>" % (e(meta.get("ticket", "")), _CSS),
+           "<header>",
+           '<h1 class="badge %s">%s</h1>' % (verdict_text.lower().replace(" ", "-"), e(verdict_text)),
+           '<span class="meta">%s</span>' % e(meta_text),
+           '<span class="counts">%s</span>' % counts,
+           # report/ holds the session's cookies, so it never leaves this machine; the link only works locally.
+           '<span class="report"><a href="report/index.html">Full Playwright report, local only</a></span>',
+           "</header>"]
     titles = [sc.title for sc in run.scenarios]
+    shot_id = 0
     for title in titles + [t for t in extra if t not in titles]:
         out.append("<h2>%s</h2>" % e(title))
         for sc in run.scenarios:
             if sc.title != title:
                 continue
             for s in sc.steps:
-                out.append("<h3>%s %s</h3>" % (mark(s), e(s.title)))
+                m = mark(s)
+                row = ['<div class="step"><div class="body">',
+                       '<div class="title %s">%s %s</div>' % ("ok" if m == "✓" else "bad", m, e(s.title))]
                 note = _verdict_note(verdict, s.scenario, s.title)
                 if note:
-                    out.append('<p class="note">Checker: %s</p>' % e(note))
-                out += ["<p>%s: %s</p>" % (e(k), e(v)) for k, v in s.measured]
+                    row.append('<p class="note">Checker: %s</p>' % e(note))
+                row += ['<p class="measured">%s: %s</p>' % (e(k), e(v)) for k, v in s.measured]
+                row.append("</div>")
                 uri = _image_uri(s.screenshot)
                 if uri:
-                    out.append('<img src="%s" alt="%s" style="max-width:100%%">' % (uri, e(s.title)))
-        out += ["<h3>✗ %s</h3>" % e(step) for step in extra.get(title, [])]
+                    # Clicking the thumbnail targets its own wrapper, which CSS turns into a full-size overlay,
+                    # so each image is embedded once.
+                    shot_id += 1
+                    row.append('<div class="shot" id="shot-%d"><a href="#shot-%d"><img class="thumb" src="%s" alt="%s">'
+                               '</a><a class="close" href="#">×</a></div>' % (shot_id, shot_id, uri, e(s.title)))
+                else:
+                    row.append('<div class="noshot">no screenshot</div>')
+                row.append("</div>")
+                out.append("".join(row))
+        out += ['<div class="step"><div class="body"><div class="title bad">✗ %s</div></div>'
+                '<div class="noshot">no screenshot</div></div>' % e(step) for step in extra.get(title, [])]
     if run.created:
         out.append("<h2>Test data created</h2><ul>")
         out += ["<li>%s: %s</li>" % (e(str(c.get("kind", ""))), e(str(c.get("name", "")))) for c in run.created]
         out.append("</ul>")
-    out.append("</body></html>")
+    out.append("</main></body></html>")
     return "\n".join(out)
 
 
