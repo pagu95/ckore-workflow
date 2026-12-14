@@ -191,6 +191,16 @@ class Cli(unittest.TestCase):
         tickets = m.load_tickets("o/r", 7)
         self.assertEqual([x["number"] for x in m.frontier(tickets)], [4])
 
+    def test_load_tickets_adds_body_only_tickets_to_native_ones(self):
+        nodes = [self.sub(1, "Linked")]
+        listed = [{"number": 1, "title": "Linked", "state": "OPEN", "assignees": [], "url": "u1",
+                   "labels": [{"name": "map:grill"}], "body": "Part of #7"},
+                  {"number": 2, "title": "Unlinked", "state": "OPEN", "assignees": [], "url": "u2",
+                   "labels": [{"name": "map:task"}], "body": "Part of #7"}]
+        m.gh = FakeGh([("subIssues", self.subissues(nodes)), ("issue list", json.dumps(listed))])
+        tickets = m.load_tickets("o/r", 7)
+        self.assertEqual(sorted(x["number"] for x in tickets), [1, 2])
+
 
 if __name__ == "__main__":
     unittest.main()

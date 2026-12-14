@@ -140,12 +140,13 @@ def _ticket(n):
 def load_tickets(repo, map_number):
     owner, name = repo.split("/")
     data = graphql(TICKETS_Q, o=owner, r=name, n=map_number)
-    nodes = data["data"]["repository"]["issue"]["subIssues"]["nodes"]
-    if not nodes:  # sub-issues off or never linked: find tickets by their "Part of" line
-        nodes = json.loads(gh("issue", "list", "--repo", repo, "--state", "all", "--limit", "200",
-                              "--search", f'"Part of #{map_number}" in:body',
-                              "--json", "number,title,state,assignees,labels,body,url") or "[]")
-    return [_ticket(n) for n in nodes]
+    native = data["data"]["repository"]["issue"]["subIssues"]["nodes"]
+    # tickets whose sub-issue link failed are found only by their "Part of" line
+    listed = json.loads(gh("issue", "list", "--repo", repo, "--state", "all", "--limit", "200",
+                           "--search", f'"Part of #{map_number}" in:body',
+                           "--json", "number,title,state,assignees,labels,body,url") or "[]")
+    linked = {n["number"] for n in native}
+    return [_ticket(n) for n in native + [x for x in listed if x["number"] not in linked]]
 
 
 # ---- commands ---------------------------------------------------------------
@@ -265,4 +266,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    # python -I ignores PYTHONUTF8, and Windows pipes default to cp1252: a "→" in a title would crash print
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     sys.exit(main())
