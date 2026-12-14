@@ -55,7 +55,7 @@ class Text(unittest.TestCase):
         self.assertEqual(watch.slugify("!!!"), "video")
 
     def test_run_name_from_a_windows_path_is_the_file_name(self):
-        self.assertEqual(watch.run_name(r"C:\Users\X\Videos\Team sync.mp4"), "team-sync")
+        self.assertEqual(watch.run_name(r"D:\clips\Demo call.mp4"), "demo-call")
         self.assertEqual(watch.run_name("https://www.youtube.com/watch?v=Ab1"), "www-youtube-com-watch-v-ab1")
 
     def test_frame_names_keep_tenths_so_zoom_frames_never_overwrite(self):
