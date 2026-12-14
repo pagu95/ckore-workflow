@@ -79,6 +79,10 @@ def _walk(suite, run, proof_dir):
             if res.get("status") not in ("passed", "skipped") and sc.steps \
                     and all(s.status == "passed" for s in sc.steps):
                 sc.steps[-1].status = "failed"
+            if res.get("status") not in ("passed", "skipped") and not sc.steps:
+                msg = ((res.get("error") or {}).get("message") or "").strip()
+                title = msg.splitlines()[0] if msg else "failed before its first step"
+                sc.steps.append(Step(title, "failed", "", sc.title))
             run.scenarios.append(sc)
 
 
@@ -101,12 +105,25 @@ def _ok(step_status, verdict_status):
     return step_status == "passed" and verdict_status == "proven"
 
 
+def _unmatched(run, verdict):
+    """Verdict entries that match no run step and are not proven: {scenario: [step titles]}."""
+    known = {(sc.title, s.title) for sc in run.scenarios for s in sc.steps}
+    out = {}
+    for v in (verdict or {}).get("steps", []):
+        key = (v.get("scenario"), v.get("step"))
+        if key not in known and v.get("status") != "proven":
+            out.setdefault(key[0] or "", []).append(key[1] or "")
+    return out
+
+
 def overall(run, verdict):
     steps = [(sc.title, s) for sc in run.scenarios for s in sc.steps]
     if any(s.status != "passed" for _, s in steps):
         return "Not proven"
     if verdict is None:
         return "Not checked"
+    if _unmatched(run, verdict):
+        return "Not proven"
     if all(_verdict_status(verdict, t, s.title) == "proven" for t, s in steps):
         return "Proven"
     return "Not proven"
@@ -135,13 +152,19 @@ def render_html(run, verdict, meta):
     out = ["<!doctype html>", '<html><head><meta charset="utf-8"><title>Proof %s</title></head><body>' % e(meta.get("ticket", "")),
            "<h1>%s</h1>" % e(overall(run, verdict)),
            "<p>%s</p>" % e(" | ".join(str(meta[k]) for k in ("ticket", "commit", "target", "base_url", "date") if meta.get(k)))]
-    for sc in run.scenarios:
-        out.append("<h2>%s</h2>" % e(sc.title))
-        for s in sc.steps:
-            out.append("<h3>%s %s</h3>" % (mark(s), e(s.title)))
-            uri = _image_uri(s.screenshot)
-            if uri:
-                out.append('<img src="%s" alt="%s" style="max-width:100%%">' % (uri, e(s.title)))
+    extra = _unmatched(run, verdict)
+    titles = [sc.title for sc in run.scenarios]
+    for title in titles + [t for t in extra if t not in titles]:
+        out.append("<h2>%s</h2>" % e(title))
+        for sc in run.scenarios:
+            if sc.title != title:
+                continue
+            for s in sc.steps:
+                out.append("<h3>%s %s</h3>" % (mark(s), e(s.title)))
+                uri = _image_uri(s.screenshot)
+                if uri:
+                    out.append('<img src="%s" alt="%s" style="max-width:100%%">' % (uri, e(s.title)))
+        out += ["<h3>✗ %s</h3>" % e(step) for step in extra.get(title, [])]
     if run.created:
         out.append("<h2>Test data created</h2><ul>")
         out += ["<li>%s: %s</li>" % (e(str(c.get("kind", ""))), e(str(c.get("name", "")))) for c in run.created]
@@ -153,9 +176,14 @@ def render_html(run, verdict, meta):
 def render_pr(run, verdict, meta):
     mark = _mark_for(run, verdict)
     lines = ["## Proof: %s" % overall(run, verdict), ""]
-    for sc in run.scenarios:
-        lines.append("**%s**" % sc.title)
-        lines += ["- %s %s" % (mark(s), s.title) for s in sc.steps]
+    extra = _unmatched(run, verdict)
+    titles = [sc.title for sc in run.scenarios]
+    for title in titles + [t for t in extra if t not in titles]:
+        lines.append("**%s**" % title)
+        for sc in run.scenarios:
+            if sc.title == title:
+                lines += ["- %s %s" % (mark(s), s.title) for s in sc.steps]
+        lines += ["- ✗ %s" % step for step in extra.get(title, [])]
         lines.append("")
     lines.append("Commit: %s" % meta.get("commit", ""))
     lines.append("Target: %s (%s)" % (meta.get("base_url", ""), meta.get("target", "")))

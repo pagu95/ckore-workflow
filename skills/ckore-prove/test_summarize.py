@@ -57,6 +57,54 @@ class Overall(Base):
         self.assertEqual(summarize.overall(run, verdict("proven", "unclear")), "Not proven")
 
 
+class NoStepFailure(Base):
+    def proof_with(self, results):
+        d = self.proof()
+        data = json.load(open(os.path.join(d, "results.json"), encoding="utf-8"))
+        data["suites"][0]["suites"][0]["specs"][0]["tests"][0]["results"][0].update(results)
+        with open(os.path.join(d, "results.json"), "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        return d
+
+    def test_failure_before_first_step_is_not_proven_with_cross(self):
+        d = self.proof_with({"status": "failed", "steps": [], "attachments": [],
+                             "error": {"message": "Timeout in beforeEach\nmore detail"}})
+        run = summarize.load_run(d)
+        self.assertEqual(summarize.overall(run, None), "Not proven")
+        pr = summarize.render_pr(run, None, META)
+        self.assertIn("- ✗ Timeout in beforeEach", pr)
+        self.assertNotIn("more detail", pr)
+        self.assertIn("✗ Timeout in beforeEach", summarize.render_html(run, None, META))
+
+    def test_failure_before_first_step_without_message(self):
+        d = self.proof_with({"status": "timedOut", "steps": [], "attachments": []})
+        pr = summarize.render_pr(summarize.load_run(d), None, META)
+        self.assertIn("- ✗ failed before its first step", pr)
+
+    def test_zero_step_passed_run_is_unchanged(self):
+        d = self.proof_with({"status": "passed", "steps": [], "attachments": []})
+        self.assertEqual(summarize.overall(summarize.load_run(d), None), "Not checked")
+
+
+class UnmatchedVerdict(Base):
+    def test_missing_verdict_entry_is_not_proven_and_listed(self):
+        run = summarize.load_run(self.proof())
+        v = verdict("proven", "proven")
+        v["steps"].append({"scenario": "Adjust stock", "step": "Then the audit log shows it",
+                           "status": "missing", "note": ""})
+        self.assertEqual(summarize.overall(run, v), "Not proven")
+        pr = summarize.render_pr(run, v, META)
+        self.assertIn("- ✗ Then the audit log shows it", pr)
+        self.assertEqual(pr.count("✓"), 2)
+        self.assertIn("✗ Then the audit log shows it", summarize.render_html(run, v, META))
+
+    def test_proven_entry_with_no_step_does_not_count(self):
+        run = summarize.load_run(self.proof())
+        v = verdict("proven", "proven")
+        v["steps"].append({"scenario": "Other", "step": "x", "status": "proven", "note": ""})
+        self.assertEqual(summarize.overall(run, v), "Proven")
+
+
 class Loading(Base):
     def test_nested_suites_steps_and_created_items(self):
         run = summarize.load_run(self.proof())
