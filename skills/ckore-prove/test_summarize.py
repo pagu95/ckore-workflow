@@ -105,6 +105,28 @@ class UnmatchedVerdict(Base):
         self.assertEqual(summarize.overall(run, v), "Proven")
 
 
+class VerdictEncoding(Base):
+    def test_cp1252_verdict_loads_and_matches_step(self):
+        title = "Given the landing at 1440×900"
+        run = summarize.Run(scenarios=[summarize.Scenario("Landing", [summarize.Step(title, "passed", "", "Landing")])])
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        path = os.path.join(d, "verdict.json")
+        with open(path, "wb") as f:
+            f.write(json.dumps(verdict("proven", scenario="Landing", steps=[title]), ensure_ascii=False).encode("cp1252"))
+        v = summarize._read_json(path)
+        self.assertEqual(v["steps"][0]["step"], title)
+        self.assertEqual(summarize.overall(run, v), "Proven")
+
+    def test_utf8_bom_verdict_loads(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        path = os.path.join(d, "verdict.json")
+        with open(path, "wb") as f:
+            f.write(b"\xef\xbb\xbf" + json.dumps({"a": "×"}, ensure_ascii=False).encode("utf-8"))
+        self.assertEqual(summarize._read_json(path), {"a": "×"})
+
+
 class Loading(Base):
     def test_nested_suites_steps_and_created_items(self):
         run = summarize.load_run(self.proof())

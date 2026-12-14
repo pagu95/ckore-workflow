@@ -32,8 +32,12 @@ class Run:
 
 
 def _read_json(path):
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)
+    with open(path, "rb") as f:
+        raw = f.read()
+    try:
+        return json.loads(raw.decode("utf-8-sig"))
+    except UnicodeDecodeError:
+        return json.loads(raw.decode("cp1252"))
 
 
 def _created(att):
