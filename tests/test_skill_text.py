@@ -3,7 +3,7 @@
 - `$` followed by a digit is an argument placeholder: "~$1-4" renders as "~<first argument>-4" whenever the
   skill is called with arguments (seen 2026-12-15 in ckore-review and ckore-design). Write amounts as "1-4 USD".
 - Every injected !`command` ends in `|| true`: a non-zero exit aborts the whole skill. Skills that inject also
-  set `shell: bash`, since `|| true` isn't Windows PowerShell 5.1 syntax.
+  set `shell: bash`, since `|| true` isn't Windows PowerShell 5.1 syntax, and pipe nothing.
 
 Run: python -I -m unittest discover tests
 """
@@ -44,6 +44,9 @@ class SkillText(unittest.TestCase):
                 self.assertRegex(front, r"(?m)^shell: bash$")
                 for cmd in cmds:
                     self.assertTrue(cmd.rstrip().endswith("|| true"), cmd)
+                    # One command per line, so the skill's narrow allowed-tools rule covers all of it
+                    # (a `| head` would need a grant that reads any file).
+                    self.assertNotIn("|", cmd.rstrip()[: -len("|| true")], cmd)
 
     def test_detector_sees_a_real_injection(self):
         self.assertEqual(INJECT.findall("x:\n!`git status || true`\n- a: !`git log`"),

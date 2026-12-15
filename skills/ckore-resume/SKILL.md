@@ -4,7 +4,7 @@ description: Pick up work after a break, a crashed or compacted session, or anot
 argument-hint: "handoff file, branch, ticket or topic (optional)"
 disable-model-invocation: true
 shell: bash
-allowed-tools: Bash(git worktree list *) Bash(git status *) Bash(git log *) Bash(git stash list *) Bash(head *)
+allowed-tools: Bash(git worktree list*) Bash(git status -sb*) Bash(git log --oneline -15 origin/HEAD..HEAD*) Bash(git stash list -n 5*)
 ---
 
 # Resume
@@ -21,13 +21,13 @@ Worktrees:
 !`git worktree list 2>/dev/null || true`
 
 Status of the current checkout:
-!`git status -sb 2>/dev/null | head -20 || true`
+!`git status -sb 2>/dev/null || true`
 
 Commits ahead of `origin/HEAD` (check the profile's base if it differs):
 !`git log --oneline -15 origin/HEAD..HEAD 2>/dev/null || true`
 
 Stash:
-!`git stash list 2>/dev/null | head -5 || true`
+!`git stash list -n 5 2>/dev/null || true`
 
 ## 1. Find the trail (one message, all reads together)
 
