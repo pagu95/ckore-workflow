@@ -17,7 +17,7 @@ Built on poteto's `blast-radius`, with the merge-danger section of Matt Pocock's
 
 The change is, in this order:
 1. A planned change the caller described above (nothing written yet): analyse that, with the code as it is now.
-2. A worktree path the caller gave: run `git diff` and `git status` there, and ignore the state below.
+2. A worktree path the caller gave: run `git -C <path> diff --stat <base>...HEAD` for what's committed and `git -C <path> status --short` for the rest, and ignore the state below.
 3. Otherwise the branch's diff plus uncommitted work in the folder the session started in:
 
 - Branch: !`git branch --show-current 2>/dev/null || true`
