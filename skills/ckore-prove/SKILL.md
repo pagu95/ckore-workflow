@@ -1,6 +1,6 @@
 ---
 name: ckore-prove
-description: Optional. Prove a finished change works by running its scenarios in a real browser and recording screenshots, a trace and a video, then writing a proof page and a PR paragraph. Use when the user says "prove it", "show me it works", "/ckore-prove", or wants evidence for a PR or ticket. Costs about 60–150k tokens (~$1–4) for 3–5 scenarios; re-runs are cheap.
+description: Optional. Prove a finished change works by running its scenarios in a real browser and recording screenshots, a trace and a video, then writing a proof page and a PR paragraph. Use when the user says "prove it", "show me it works", "/ckore-prove", or wants evidence for a PR or ticket. Costs about 60–150k tokens (~1–4 USD) for 3–5 scenarios; re-runs are cheap.
 argument-hint: "[ticket] [target]"
 ---
 
@@ -20,7 +20,7 @@ Paths: the skill is at `%USERPROFILE%\.claude\skills\ckore-prove`, the runner at
 
 Take the scenarios from the `## Scenarios` section of the handoff (the spec). With no spec, draft 3–5 from what the change does, in Given/When/Then lines. Then ask:
 
-> Still valid, or tweak first? Costs about 60–150k tokens (~$1–4) for 3–5 scenarios; re-runs are cheap.
+> Still valid, or tweak first? Costs about 60–150k tokens (~1–4 USD) for 3–5 scenarios; re-runs are cheap.
 
 Don't go on without an answer. If the user declines, stop; the verdict is Not checked.
 

@@ -32,9 +32,9 @@ Treat the open decisions as a tree. The **frontier** is every decision whose pre
 ```
 
 - Word each question so that "yes" accepts your recommendation. The user replies "1 yes, 2 no: X, 3 yes".
-- Round 1 covers **expected end state** and **done when**, unless the user already gave them. Without them one design grew for ~$12 before shrinking to a +29/−1 fix (2026-10-12, L4).
+- Round 1 covers **expected end state** and **done when**, unless the user already gave them. Without them one design grew for ~12 USD before shrinking to a +29/−1 fix (2026-10-12, L4).
 - Add nothing between the questions: no preamble, no recap.
-- When the change has a user-facing flow, add: "**Acceptance proof with `ckore-prove`?** Costs about 60–150k tokens (~$1–4) for 3–5 scenarios; re-runs are cheap." → no, unless it's a UI change or user flow. The answer goes into done-when as "Acceptance proof: yes/no". It's optional, never a gate.
+- When the change has a user-facing flow, add: "**Acceptance proof with `ckore-prove`?** Costs about 60–150k tokens (~1–4 USD) for 3–5 scenarios; re-runs are cheap." → no, unless it's a UI change or user flow. The answer goes into done-when as "Acceptance proof: yes/no". It's optional, never a gate.
 - A question that depends on an unanswered one, or on a running lookup, waits for a later round. Ask the rest now.
 - The rounds are done only when the frontier is empty and nothing is silently assumed.
 - **Fog.** Offer a map when a question needs research, a prototype or someone who isn't here; when the scope check found pieces that depend on each other; or when after ~3 rounds the frontier still grows. Say once: "This has fog: <the open questions>. Chart a map?" On yes, run `ckore-map` chart mode and pass the answers settled so far as resolved tickets. A question you can't word sharply yet is fog, not a question: note it, don't ask it.

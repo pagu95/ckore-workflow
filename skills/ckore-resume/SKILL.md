@@ -3,6 +3,8 @@ name: ckore-resume
 description: Pick up work after a break, a crashed or compacted session, or another session's handoff. Rebuilds where things stand from the handoff files, worktrees, branches and PRs, checks the inherited claims against live state, and returns a short brief with the one next action. Use for /ckore-resume, "where did I leave off", "catch me up", "pick up X", or the first prompt of a session that starts from a handoff file. The counterpart of `ckore-handoff`.
 argument-hint: "handoff file, branch, ticket or topic (optional)"
 disable-model-invocation: true
+shell: bash
+allowed-tools: Bash(git worktree list) Bash(git status -sb) Bash(git log --oneline -15 origin/HEAD..HEAD) Bash(git stash list -n 5)
 ---
 
 # Resume
@@ -11,10 +13,26 @@ Built on poteto's `session-pickup` playbook and `recall`, with the catch-up rule
 
 **Profile.** Read the active profile in `~/.claude/profiles/`. "Branches and commits" gives the base branch, "Environments and ids" and "Prod data access" say how to re-check pinned ids.
 
+## State when this skill loaded
+
+Filled in by Claude Code before you read this (empty means the command failed, e.g. not a git repo). Don't run these again for the current repo.
+
+Worktrees:
+!`git worktree list 2>/dev/null || true`
+
+Status of the current checkout:
+!`git status -sb 2>/dev/null || true`
+
+Commits ahead of `origin/HEAD` (check the profile's base if it differs):
+!`git log --oneline -15 origin/HEAD..HEAD 2>/dev/null || true`
+
+Stash:
+!`git stash list -n 5 2>/dev/null || true`
+
 ## 1. Find the trail (one message, all reads together)
 
-- **Handoff files:** `ls -t ~/.claude/handoffs/ | head`. If the argument names one, use it. Otherwise pick the files whose ticket, topic or repo matches, newest first.
-- **Git state** for each repo and worktree the handoffs name, or the current one: `git worktree list`, `git status -sb`, `git log --oneline <base>..HEAD`, and `git stash list`.
+- **Handoff files:** `ls -t ~/.claude/handoffs/ | head`. It isn't in the state above because Claude Code won't run a command on a folder outside the project when it loads a skill. If the argument names one, use it. Otherwise pick the files whose ticket, topic or repo matches, newest first.
+- **Git state** for each other repo and worktree the handoffs name (the current checkout is above): `git worktree list`, `git status -sb`, `git log --oneline <base>..HEAD`, and `git stash list`.
 - **PRs:** `gh pr list --author @me --state open --json number,title,headRefName,isDraft,reviewDecision,statusCheckRollup` and, for each branch, merged PRs since the handoff date.
 - **No handoff file?** Read the newest session transcript for this folder (`~/.claude/projects/<folder slug>/*.jsonl`, newest by mtime) in a **Sonnet subagent**. It returns only: the goal, decisions, last verified result, open threads and corrections. The raw transcript stays in the subagent.
 

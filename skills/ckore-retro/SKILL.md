@@ -26,8 +26,8 @@ Options for one session: `--cutoff <ISO>|none`, `--report <path>` (Markdown, onl
 
 - **Which pass**, from the first argument. `cost`: `analyze.py` and this file, nothing else. `quality`: `quality.py`, read by [QUALITY.md](QUALITY.md). Empty: both scripts over the same sessions, then one table and one question. Read QUALITY.md only when the quality pass runs.
 - **Trend** (the default for `/ckore-retro`): `--last 10`. Use this weekly, or when the user asks "how are we doing". Lessons come from here, because a lesson needs the same pattern in 2+ sessions.
-- **One session**: when a session cost more than ~$50, or more than twice the baseline $/call, or a phase felt slow. Run it from a **fresh, small session** (retrospective mode). Running it at the end of a 500k-context session makes every analysis call re-read that context. The script's default cutoff stops it from measuring itself if you do.
-- **Skip** sessions under ~$5 in the cost pass. They are noise, not lessons. The quality pass keeps them: a trap can be cheap.
+- **One session**: when a session cost more than ~50 USD, or more than twice the baseline $/call, or a phase felt slow. Run it from a **fresh, small session** (retrospective mode). Running it at the end of a 500k-context session makes every analysis call re-read that context. The script's default cutoff stops it from measuring itself if you do.
+- **Skip** sessions under ~5 USD in the cost pass. They are noise, not lessons. The quality pass keeps them: a trap can be cheap.
 
 State which sessions you picked and why. Worktrees have their own project folder, so the newest transcript overall is often from another checkout. A desktop-app session (`local_<id>`) maps to its transcripts through `cliSessionId` plus `priorCliSessionIds` in `~/Library/Application Support/Claude/claude-code-sessions/**/local_<id>.json`. For a session family or sidebar group, pass all of those to `--family`: summing single runs counts a fork's copied history twice.
 

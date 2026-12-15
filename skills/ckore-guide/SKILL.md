@@ -24,7 +24,7 @@ A folder without a `SKILL.md` (shared rules such as a `CORE.md`) is shared mater
 
 Read `~/.claude/skills/<name>/SKILL.md` in full; skills run 35–120 lines. Also read any file it says to follow (a shared `CORE.md` it points to, `ckore-design/PLAN.md` when the question is about plans). Don't open scripts (`analyze.py`, `audit.py`) unless the user asks how they work. Grep `<repo>/WORKFLOW.md` for the skill's name to see where it sits in the flow.
 
-Note from the frontmatter: `argument-hint` (what to pass) and `disable-model-invocation: true` (Claude never starts it by itself; the user must type `/<name>`).
+Note from the frontmatter: `argument-hint` (what to pass), `disable-model-invocation: true` (Claude never starts it by itself; the user must type `/<name>`) and `context: fork` (it runs in its own subagent without this conversation, so say what to look at in the argument).
 
 ## 3. The card (≤300 words, drop sections that don't apply)
 
@@ -53,7 +53,7 @@ session, needs a profile, never touches X).
 ```
 
 - Write for someone who knows Claude Code but not this repo. Explain repo terms (profile, size gate, handoff file, council) the first time they appear, in a few words.
-- Keep the skill's measured numbers only when they change what the user does ("start /ckore-build in a new session; inline is ~$35 vs ~$89").
+- Keep the skill's measured numbers only when they change what the user does ("start /ckore-build in a new session; inline is ~35 vs ~89 USD").
 - If the skill needs a profile (`~/.claude/profiles/<name>.md`) and none matches the current repo, say so under Gotchas.
 
 ## 4. After the card

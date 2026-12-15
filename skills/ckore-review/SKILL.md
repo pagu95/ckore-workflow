@@ -1,6 +1,8 @@
 ---
 name: ckore-review
 description: The one pre-PR review for a branch, covering Standards (repo rules, smells, security and data safety) and Spec (does it do what the ticket asked, and nothing more), in exactly two parallel subagents, plus how to act on review findings and an optional scored UI audit of a rendered page. Use when the user asks to review a branch, the diff or a PR, before opening a PR, or when responding to review comments. Replaces code-review, security-review and requesting-code-review run back to back.
+shell: bash
+allowed-tools: Bash(git branch --show-current) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(git diff --shortstat origin/HEAD...HEAD) Bash(git diff --name-only origin/HEAD...HEAD)
 ---
 
 # Review
@@ -11,8 +13,17 @@ Built on Matt Pocock's two-axis `code-review`, with parts of superpowers `reques
 
 ## 1. Pin the diff
 
-- Base: the profile's base branch, or else `git symbolic-ref refs/remotes/origin/HEAD`. Never assume `main`. If the user named a different base, use it.
-- Before spawning anything, confirm the base resolves (`git rev-parse <base>`) and that `git diff --stat <base>...HEAD` isn't empty.
+Filled in by Claude Code when this skill loaded (empty means the command failed):
+- Branch: !`git branch --show-current 2>/dev/null || true`
+- Remote default: !`git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || true`
+- Diff against it: !`git diff --shortstat origin/HEAD...HEAD 2>/dev/null || true`
+- Every file it touches:
+!`git diff --name-only origin/HEAD...HEAD 2>/dev/null || true`
+
+These come from the folder this session started in. If the branch under review lives in another worktree, they describe the wrong checkout: run the commands below there instead.
+
+- Base: the profile's base branch, or else the remote default above. Never assume `main`. If the user named a different base, use it.
+- If the base is the remote default and the checkout is this one, the list above is the diff: don't run it again. Otherwise, before spawning anything, confirm the base resolves (`git rev-parse <base>`) and that `git diff --stat <base>...HEAD` isn't empty.
 
 ## 2. Gather the inputs (no agents yet)
 
@@ -23,7 +34,7 @@ Built on Matt Pocock's two-axis `code-review`, with parts of superpowers `reques
 
 Pass `effort: "high"` on both agents. Effort is the control for depth; don't add "be thorough" wording to the prompts.
 
-Opus, because this is the last check before merge; one Opus pass per PR cost ~$1–1.20 (2026-11-03, L11). Don't move either axis to Sonnet: in a 6-review trial a Sonnet shadow missed a logic or flow finding on both axes (L11). Start both descriptions with `[review-skill]` so `hooks/review_guard.py` lets them through. Fixes that come out of the review are mechanical: apply them inline or with a Sonnet agent. An overnight-council Hat (private overlay skills) that wrote or holds the spec does the Spec pass itself and spawns only the Standards agent (L21).
+Opus, because this is the last check before merge; one Opus pass per PR cost ~1–1.20 USD (2026-11-03, L11). Don't move either axis to Sonnet: in a 6-review trial a Sonnet shadow missed a logic or flow finding on both axes (L11). Start both descriptions with `[review-skill]` so `hooks/review_guard.py` lets them through. Fixes that come out of the review are mechanical: apply them inline or with a Sonnet agent. An overnight-council Hat (private overlay skills) that wrote or holds the spec does the Spec pass itself and spawns only the Standards agent (L21).
 
 Add this to both prompts:
 
