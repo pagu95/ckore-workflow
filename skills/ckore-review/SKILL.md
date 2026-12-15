@@ -2,7 +2,7 @@
 name: ckore-review
 description: The one pre-PR review for a branch, covering Standards (repo rules, smells, security and data safety) and Spec (does it do what the ticket asked, and nothing more), in exactly two parallel subagents, plus how to act on review findings and an optional scored UI audit of a rendered page. Use when the user asks to review a branch, the diff or a PR, before opening a PR, or when responding to review comments. Replaces code-review, security-review and requesting-code-review run back to back.
 shell: bash
-allowed-tools: Bash(git branch --show-current*) Bash(git symbolic-ref --short refs/remotes/origin/HEAD*) Bash(git diff --shortstat origin/HEAD...HEAD*) Bash(git diff --name-only origin/HEAD...HEAD*)
+allowed-tools: Bash(git branch --show-current) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(git diff --shortstat origin/HEAD...HEAD) Bash(git diff --name-only origin/HEAD...HEAD)
 ---
 
 # Review

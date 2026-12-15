@@ -6,7 +6,7 @@ disable-model-invocation: true
 context: fork
 background: false
 shell: bash
-allowed-tools: Bash(git branch --show-current*) Bash(git symbolic-ref --short refs/remotes/origin/HEAD*) Bash(git diff --stat=200 origin/HEAD...HEAD*) Bash(git status --short*)
+allowed-tools: Bash(git branch --show-current) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(git diff --stat=200 origin/HEAD...HEAD) Bash(git status --short)
 ---
 
 # Blast radius

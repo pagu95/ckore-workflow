@@ -4,7 +4,7 @@ description: Pick up work after a break, a crashed or compacted session, or anot
 argument-hint: "handoff file, branch, ticket or topic (optional)"
 disable-model-invocation: true
 shell: bash
-allowed-tools: Bash(git worktree list*) Bash(git status -sb*) Bash(git log --oneline -15 origin/HEAD..HEAD*) Bash(git stash list -n 5*)
+allowed-tools: Bash(git worktree list) Bash(git status -sb) Bash(git log --oneline -15 origin/HEAD..HEAD) Bash(git stash list -n 5)
 ---
 
 # Resume
