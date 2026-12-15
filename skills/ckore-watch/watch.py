@@ -112,6 +112,7 @@ def download(url, run_dir, cookies_browser):
         "uploader": info.get("uploader") or info.get("channel"),
         "upload_date": info.get("upload_date"),
         "description": info.get("description"),
+        "chapters": info.get("chapters"),
     }
     return files[0], meta
 
@@ -170,22 +171,69 @@ def phrases(words, max_words=14, max_secs=6.0):
 
 def scene_times(video, threshold):
     r = run(["ffmpeg", "-v", "info", "-i", str(video), "-vf", f"select='gt(scene,{threshold})',showinfo", "-an", "-f", "null", "-"])
-    # +1.5 s: the first frame after a cut is often mid-transition (blank or faded); let the new scene settle.
-    return [float(m) + 1.5 for m in re.findall(r"pts_time:([\d.]+)", r.stderr)]
+    return [float(m) for m in re.findall(r"pts_time:([\d.]+)", r.stderr)]
 
 
-def choose_times(duration, scenes, max_frames):
+def thumbnails(video, fps=2):
+    """A 16x16 grayscale thumbnail every 1/fps s, in one ffmpeg pass. Returns thumb(t) -> 256 bytes."""
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-an", "-vf", f"fps={fps},scale=16:16,format=gray",
+                        "-f", "rawvideo", "-"], capture_output=True)
+    raw = r.stdout
+    count = len(raw) // 256
+    if r.returncode != 0 or not count:
+        return None
+    return lambda t: raw[min(int(t * fps), count - 1) * 256:][:256]
+
+
+# Mean gray-level difference of two thumbnails at which frames count as different. Measured on a talking-head
+# video with slides: two frames of the same head differ by 3-4, a cut to a slide or another shot by 25 or more.
+SIMILAR = 10
+
+
+def settle(cuts, duration):
+    """Where to take each scene's frame: just before the next cut, so a slide that builds up is complete
+    (the first frames after a cut are often mid-fade). A scene shorter than 2.5 s gets its midpoint."""
+    out = []
+    for i, c in enumerate(cuts):
+        nxt = cuts[i + 1] if i + 1 < len(cuts) else duration
+        out.append((c + nxt) / 2 if nxt - c < 2.5 else nxt - 1.0)
+    return out
+
+
+def choose_times(duration, scenes, max_frames, chapters=(), thumb=None):
+    """Chapter starts always get a frame; scene frames come next; evenly spaced frames only fill the gaps.
+    With thumb, a frame that looks like the last kept one is dropped (no chapter frame is)."""
+    CHAPTER, SCENE, FILL = 2, 1, 0
     interval = max(2.0, duration / max_frames)
-    times = [0.5] + list(scenes) + [t * interval for t in range(1, int(duration / interval) + 1)]
-    times = sorted(t for t in times if t < duration - 0.2)
+    cands = [(c["start_time"] + 1.5, CHAPTER) for c in chapters]
+    cands += [(0.5, SCENE)] + [(t, SCENE) for t in settle(sorted(scenes), duration)]
+    cands += [(i * interval, FILL) for i in range(1, int(duration / interval) + 1)]
     kept = []
-    for t in times:  # drop frames within 1.5s of the previous kept one
-        if not kept or t - kept[-1] >= 1.5:
-            kept.append(t)
-    if len(kept) > max_frames:  # even subsample down to the cap
-        step = len(kept) / max_frames
-        kept = [kept[int(i * step)] for i in range(max_frames)]
-    return kept
+    for t, rank in sorted(c for c in cands if c[0] < duration - 0.2):
+        if kept and t - kept[-1][0] < 1.5:  # too close to the last kept frame: keep the higher-ranked one
+            if rank > kept[-1][1]:
+                kept[-1] = (t, rank)
+            continue
+        kept.append((t, rank))
+    if thumb:
+        out = []
+        for t, rank in kept:
+            if rank == CHAPTER or not out or diff(thumb(t), thumb(out[-1][0])) >= SIMILAR:
+                out.append((t, rank))
+        kept = out
+    for rank in (FILL, SCENE):  # over the cap: thin out the lowest rank first, evenly
+        if len(kept) <= max_frames:
+            break
+        pool = [k for k in kept if k[1] == rank]
+        keep_n = max(0, len(pool) - (len(kept) - max_frames))
+        step = len(pool) / keep_n if keep_n else 0
+        keep = {pool[int(i * step)] for i in range(keep_n)}
+        kept = [k for k in kept if k[1] != rank or k in keep]
+    return [t for t, _ in kept]
+
+
+def diff(a, b):
+    return sum(abs(x - y) for x, y in zip(a, b)) / max(1, len(a))
 
 
 def hint_for(meta, limit=600):
@@ -222,6 +270,9 @@ def write_markdown(run_dir, meta, duration, language, segs, frames):
 
     events = [(s["start"], 1, f"**[{ts(s['start'])}]** {s['text']}") for s in segs]
     events += [(t, 0, f"[frame {ts(t)}: frames/{name}]") for t, name in frames]
+    # Chapter titles come from the post, so they are flattened to one line like the description is quoted.
+    events += [(c["start_time"], -1, f"### [{ts(c['start_time'])}] {' '.join(str(c.get('title') or '').split())}")
+               for c in meta.get("chapters") or ()]
     for _, _, text in sorted(events, key=lambda e: (e[0], e[1])):
         lines.append(text)
         lines.append("")
@@ -276,7 +327,7 @@ def main():
     segs, language, device = ([], None, "-")
     if has_audio(video):
         segs, language, device = transcribe(video, a.model, hint_for(meta))
-    times = choose_times(duration, scene_times(video, a.scene), a.max_frames)
+    times = choose_times(duration, scene_times(video, a.scene), a.max_frames, meta.get("chapters") or (), thumbnails(video))
     frames = extract_frames(video, run_dir, times)
     write_markdown(run_dir, meta, duration, language, segs, frames)
 
