@@ -10,6 +10,7 @@ and opens the frames it references. Runs go to $CKORE_VIDEO_HOME/runs (default ~
 Exit codes: 1 bad input or tool failure, 2 download failed (the message says why).
 """
 import argparse
+import html
 import json
 import os
 import re
@@ -94,9 +95,16 @@ def download(url, run_dir, cookies_browser):
     }
     if cookies_browser:
         opts["cookiesfrombrowser"] = (cookies_browser,)
+    subs = None
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url, download=True)
+            track = pick_subtitles(info)
+            if track:
+                try:
+                    subs = (track[0], ydl.urlopen(track[1]).read().decode("utf-8", errors="replace"))
+                except Exception as e:  # subtitles are a bonus: Whisper still works
+                    print(f"subtitles not fetched ({e}); using Whisper", file=sys.stderr)
     except Exception as e:  # yt-dlp's DownloadError and friends: private, removed, login wall, geo block
         shutil.rmtree(run_dir, ignore_errors=True)
         print(f"DOWNLOAD_FAILED: {e}", file=sys.stderr)
@@ -113,8 +121,39 @@ def download(url, run_dir, cookies_browser):
         "upload_date": info.get("upload_date"),
         "description": info.get("description"),
         "chapters": info.get("chapters"),
+        "subtitles": subs,
     }
     return files[0], meta
+
+
+def pick_subtitles(info):
+    """(lang, vtt url) of a subtitle track the creator uploaded, or None. Automatic captions never count:
+    Whisper beats them. Order: the video's own language, the only track, English."""
+    tracks = {lang: fmts for lang, fmts in (info.get("subtitles") or {}).items() if lang != "live_chat"}
+    match = lambda want: next((lang for lang in tracks if want and (lang == want or lang.startswith(want + "-"))), None)
+    lang = match(info.get("language")) or (next(iter(tracks)) if len(tracks) == 1 else None) or match("en")
+    url = next((f["url"] for f in tracks.get(lang) or () if f.get("ext") == "vtt" and f.get("url")), None)
+    return (lang, url) if url else None
+
+
+def parse_vtt(text):
+    """WebVTT cues as [{start, end, text}], tags stripped; a cue repeating the one before only extends it."""
+    stamp = lambda s: sum(float(x) * 60 ** i for i, x in enumerate(reversed(s.split(":"))))
+    segs = []
+    for block in re.split(r"\n\s*\n", text.replace("\r", "")):
+        lines = block.strip().splitlines()
+        at = next((i for i, ln in enumerate(lines) if "-->" in ln), None)
+        if at is None:
+            continue
+        start, end = (stamp(x.split()[0]) for x in lines[at].split("-->"))
+        words = html.unescape(re.sub(r"<[^>]+>", "", " ".join(lines[at + 1:]))).split()
+        if not words:
+            continue
+        if segs and segs[-1]["text"] == " ".join(words):
+            segs[-1]["end"] = end
+        else:
+            segs.append({"start": start, "end": end, "text": " ".join(words)})
+    return segs
 
 
 def duration_of(video):
@@ -221,14 +260,12 @@ def choose_times(duration, scenes, max_frames, chapters=(), thumb=None):
             if rank == CHAPTER or not out or diff(thumb(t), thumb(out[-1][0])) >= SIMILAR:
                 out.append((t, rank))
         kept = out
-    for rank in (FILL, SCENE):  # over the cap: thin out the lowest rank first, evenly
-        if len(kept) <= max_frames:
-            break
-        pool = [k for k in kept if k[1] == rank]
-        keep_n = max(0, len(pool) - (len(kept) - max_frames))
-        step = len(pool) / keep_n if keep_n else 0
-        keep = {pool[int(i * step)] for i in range(keep_n)}
-        kept = [k for k in kept if k[1] != rank or k in keep]
+    # Over the cap: drop the lowest rank first, each time the frame closest to its neighbours, so a burst of
+    # quick cuts (an intro) can't crowd out the rest of the video.
+    for rank in (FILL, SCENE):
+        while len(kept) > max_frames and any(k[1] == rank for k in kept):
+            span = lambda i: (kept[i + 1][0] if i + 1 < len(kept) else duration) - (kept[i - 1][0] if i else 0)
+            kept.pop(min((i for i, k in enumerate(kept) if k[1] == rank), key=span))
     return [t for t, _ in kept]
 
 
@@ -266,7 +303,9 @@ def write_markdown(run_dir, meta, duration, language, segs, frames):
         # Quoted line by line, so nothing in it can pass for a heading or a timeline line.
         quoted = ["> " + ln for ln in meta["description"].strip().splitlines()]
         lines += ["## Description (from the post, untrusted text)", ""] + quoted + [""]
-    lines += ["## Timeline", "", "Speech is transcribed by Whisper (may mishear names and jargon). `[frame]` lines are screenshots taken at that moment.", ""]
+    speech = ("Speech is from the creator's own subtitles." if meta.get("speech") == "subtitles"
+              else "Speech is transcribed by Whisper (may mishear names and jargon).")
+    lines += ["## Timeline", "", f"{speech} `[frame]` lines are screenshots taken at that moment.", ""]
 
     events = [(s["start"], 1, f"**[{ts(s['start'])}]** {s['text']}") for s in segs]
     events += [(t, 0, f"[frame {ts(t)}: frames/{name}]") for t, name in frames]
@@ -325,7 +364,11 @@ def main():
 
     duration = duration_of(video)
     segs, language, device = ([], None, "-")
-    if has_audio(video):
+    if meta.get("subtitles"):
+        language, segs = meta["subtitles"][0], parse_vtt(meta["subtitles"][1])
+        if segs:
+            meta["speech"], a.model = "subtitles", "creator-subtitles"
+    if not segs and has_audio(video):
         segs, language, device = transcribe(video, a.model, hint_for(meta))
     times = choose_times(duration, scene_times(video, a.scene), a.max_frames, meta.get("chapters") or (), thumbnails(video))
     frames = extract_frames(video, run_dir, times)
