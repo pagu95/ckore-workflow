@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Build
 
-Slimmed from superpowers `subagent-driven-development` and Matt Pocock's `implement-spec`, based on measured sessions. The cheapest real runs, at about $0.55 per edit, had Sonnet implementers and a light main thread. About 90% of per-task reviews only confirmed, so this skill runs about one agent per task instead of three.
+Slimmed from superpowers `subagent-driven-development` and Matt Pocock's `implement-spec`, based on measured sessions. The cheapest real runs, at about 0.55 USD per edit, had Sonnet implementers and a light main thread. About 90% of per-task reviews only confirmed, so this skill runs about one agent per task instead of three.
 
 **Your job as orchestrator:** read, dispatch, check, commit. Don't implement tasks yourself, and don't read whole files a worker will read anyway. Keep your own context small.
 
