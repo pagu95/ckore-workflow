@@ -300,6 +300,14 @@ def settle(cuts, duration):
     return out
 
 
+def settled(thumb, t, step=0.5, limit=3.0):
+    """t, or later while the picture still changes (a chapter that opens on a fade-in), by at most limit s."""
+    end = t + limit
+    while thumb and t < end and diff(thumb(t), thumb(t + step)) >= 1.5:
+        t += step
+    return t
+
+
 def choose_times(duration, scenes, max_frames, chapters=(), thumb=None, is_face=None):
     """Chapter starts always get a frame; scene frames come next; evenly spaced frames only fill the gaps.
     With thumb, a frame that looks like the last kept one is dropped (no chapter frame is). With is_face,
@@ -307,7 +315,7 @@ def choose_times(duration, scenes, max_frames, chapters=(), thumb=None, is_face=
     CHAPTER, SCENE, FACE, FILL = 3, 2, 1, 0
     interval = max(2.0, duration / max_frames)
     scene_rank = lambda t: FACE if is_face and is_face(t) else SCENE
-    cands = [(c["start_time"] + 1.5, CHAPTER) for c in chapters]
+    cands = [(settled(thumb, c["start_time"] + 1.5), CHAPTER) for c in chapters]
     cands += [(t, scene_rank(t)) for t in [0.5] + settle(sorted(scenes), duration)]
     cands += [(i * interval, FILL) for i in range(1, int(duration / interval) + 1)]
     kept = []
@@ -380,7 +388,7 @@ def write_markdown(run_dir, meta, duration, language, segs, frames, faces=()):
     events = [(s["start"], 1, f"**[{ts(s['start'])}]** {s['text']}") for s in segs]
     events += [(t, 0, f"[frame {ts(t)}{', face' if t in faces else ''}: frames/{name}]") for t, name in frames]
     # Chapter titles come from the post, so they are flattened to one line like the description is quoted.
-    events += [(c["start_time"], -1, f"### [{ts(c['start_time'])}] {' '.join(str(c.get('title') or '').split())}")
+    events += [(c["start_time"], -1, f"### {ts(c['start_time'])} {' '.join(str(c.get('title') or '').split())}")
                for c in meta.get("chapters") or ()]
     for _, _, text in sorted(events, key=lambda e: (e[0], e[1])):
         lines.append(text)
@@ -437,7 +445,7 @@ def main():
     if meta.get("subtitles"):
         language, segs = meta["subtitles"][0], parse_vtt(meta["subtitles"][1])
         if segs:
-            meta["speech"], a.model = "subtitles", "creator-subtitles"
+            meta["speech"] = "subtitles"
     if not segs and has_audio(video):
         segs, language, device = transcribe(video, a.model, hint_for(meta))
     thumb, is_face = thumbnails(video), face_check(video)
@@ -450,7 +458,8 @@ def main():
 
     words = sum(len(s["text"].split()) for s in segs)
     print(f"RUN_DIR={run_dir}")
-    print(f"duration={ts(duration)} words={words} frames={len(frames)} lang={language} whisper={a.model}@{device} took={time.time() - t0:.0f}s")
+    speech = "speech=creator-subtitles" if meta.get("speech") == "subtitles" else f"whisper={a.model}@{device}"
+    print(f"duration={ts(duration)} words={words} frames={len(frames)} lang={language} {speech} took={time.time() - t0:.0f}s")
 
 
 if __name__ == "__main__":
