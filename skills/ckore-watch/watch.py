@@ -10,6 +10,7 @@ and opens the frames it references. Runs go to $CKORE_VIDEO_HOME/runs (default ~
 Exit codes: 1 bad input or tool failure, 2 download failed (the message says why).
 """
 import argparse
+import html
 import json
 import os
 import re
@@ -94,9 +95,16 @@ def download(url, run_dir, cookies_browser):
     }
     if cookies_browser:
         opts["cookiesfrombrowser"] = (cookies_browser,)
+    subs = None
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url, download=True)
+            track = pick_subtitles(info)
+            if track:
+                try:
+                    subs = (track[0], ydl.urlopen(track[1]).read().decode("utf-8", errors="replace"))
+                except Exception as e:  # subtitles are a bonus: Whisper still works
+                    print(f"subtitles not fetched ({e}); using Whisper", file=sys.stderr)
     except Exception as e:  # yt-dlp's DownloadError and friends: private, removed, login wall, geo block
         shutil.rmtree(run_dir, ignore_errors=True)
         print(f"DOWNLOAD_FAILED: {e}", file=sys.stderr)
@@ -112,8 +120,40 @@ def download(url, run_dir, cookies_browser):
         "uploader": info.get("uploader") or info.get("channel"),
         "upload_date": info.get("upload_date"),
         "description": info.get("description"),
+        "chapters": info.get("chapters"),
+        "subtitles": subs,
     }
     return files[0], meta
+
+
+def pick_subtitles(info):
+    """(lang, vtt url) of a subtitle track the creator uploaded, or None. Automatic captions never count:
+    Whisper beats them. Order: the video's own language, the only track, English."""
+    tracks = {lang: fmts for lang, fmts in (info.get("subtitles") or {}).items() if lang != "live_chat"}
+    match = lambda want: next((lang for lang in tracks if want and (lang == want or lang.startswith(want + "-"))), None)
+    lang = match(info.get("language")) or (next(iter(tracks)) if len(tracks) == 1 else None) or match("en")
+    url = next((f["url"] for f in tracks.get(lang) or () if f.get("ext") == "vtt" and f.get("url")), None)
+    return (lang, url) if url else None
+
+
+def parse_vtt(text):
+    """WebVTT cues as [{start, end, text}], tags stripped; a cue repeating the one before only extends it."""
+    stamp = lambda s: sum(float(x) * 60 ** i for i, x in enumerate(reversed(s.split(":"))))
+    segs = []
+    for block in re.split(r"\n\s*\n", text.replace("\r", "")):
+        lines = block.strip().splitlines()
+        at = next((i for i, ln in enumerate(lines) if "-->" in ln), None)
+        if at is None:
+            continue
+        start, end = (stamp(x.split()[0]) for x in lines[at].split("-->"))
+        words = html.unescape(re.sub(r"<[^>]+>", "", " ".join(lines[at + 1:]))).split()
+        if not words:
+            continue
+        if segs and segs[-1]["text"] == " ".join(words):
+            segs[-1]["end"] = end
+        else:
+            segs.append({"start": start, "end": end, "text": " ".join(words)})
+    return segs
 
 
 def duration_of(video):
@@ -170,22 +210,145 @@ def phrases(words, max_words=14, max_secs=6.0):
 
 def scene_times(video, threshold):
     r = run(["ffmpeg", "-v", "info", "-i", str(video), "-vf", f"select='gt(scene,{threshold})',showinfo", "-an", "-f", "null", "-"])
-    # +1.5 s: the first frame after a cut is often mid-transition (blank or faded); let the new scene settle.
-    return [float(m) + 1.5 for m in re.findall(r"pts_time:([\d.]+)", r.stderr)]
+    return [float(m) for m in re.findall(r"pts_time:([\d.]+)", r.stderr)]
 
 
-def choose_times(duration, scenes, max_frames):
+def thumbnails(video, fps=2):
+    """A 16x16 grayscale thumbnail every 1/fps s, in one ffmpeg pass. Returns thumb(t) -> 256 bytes."""
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-an", "-vf", f"fps={fps},scale=16:16,format=gray",
+                        "-f", "rawvideo", "-"], capture_output=True)
+    raw = r.stdout
+    count = len(raw) // 256
+    if r.returncode != 0 or not count:
+        return None
+    return lambda t: raw[min(int(t * fps), count - 1) * 256:][:256]
+
+
+# Mean gray-level difference of two thumbnails at which frames count as different. Measured on a talking-head
+# video with slides: two frames of the same head differ by 3-4, a cut to a slide or another shot by 25 or more.
+SIMILAR = 10
+
+
+def drift_cuts(thumb, duration, is_face=None, step=0.5):
+    """Cuts that ffmpeg's scene filter misses: fades and slides that build up. When the picture has drifted
+    SIMILAR or more from the last settled one and then holds still, the cut is the last still moment before
+    the change began. Frames that are mostly a face are skipped: gestures move many pixels, not content."""
+    cuts, anchor, prev, moving, still = [], thumb(0), thumb(0), False, 0.0
+    for i in range(1, int(duration / step)):
+        t = i * step
+        cur = thumb(t)
+        steady = diff(cur, prev) < 1.5
+        if is_face and is_face(t):
+            anchor, moving = cur, False
+        elif not moving:
+            moving = diff(cur, anchor) >= SIMILAR
+        elif steady:
+            cuts.append(still)
+            anchor, moving = cur, False
+        if steady and not moving:
+            still = t
+        prev = cur
+    return cuts
+
+
+def merge_cuts(scene, drift, gap=3.0):
+    """Scene cuts plus the drift cuts that aren't just the same cut seen again a moment later."""
+    return sorted(list(scene) + [d for d in drift if all(abs(d - c) >= gap for c in scene)])
+
+
+def face_check(video, fps=1, size=320):
+    """is_face(t): is the frame mostly one face (a talking head, not a webcam bubble over a slide)?
+    OpenCV's Haar cascades (frontal and both profiles) on one small grayscale pass. None without OpenCV 4."""
+    try:
+        import cv2
+        cascades = [cv2.CascadeClassifier(cv2.data.haarcascades + f) for f in
+                    ("haarcascade_frontalface_default.xml", "haarcascade_profileface.xml")]
+    except (ImportError, AttributeError):
+        return None
+    import numpy as np
+
+    r = run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", str(video)])
+    try:
+        w0, h0 = (int(x) for x in r.stdout.strip().split(",")[:2])
+    except ValueError:
+        return None
+    scale = size / max(w0, h0)
+    w, h = max(2, int(w0 * scale) // 2 * 2), max(2, int(h0 * scale) // 2 * 2)
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", str(video), "-an", "-vf", f"fps={fps},scale={w}:{h},format=gray",
+                          "-f", "rawvideo", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    flags = []
+    while True:
+        buf = p.stdout.read(w * h)
+        if len(buf) < w * h:
+            break
+        img = np.frombuffer(buf, dtype=np.uint8).reshape(h, w)
+        found = [f for c in cascades for im in (img, cv2.flip(img, 1))
+                 for f in c.detectMultiScale(im, scaleFactor=1.05, minNeighbors=3, minSize=(30, 30))]
+        # 15% of the width: a presenter facing the camera measures 16-24%, a webcam bubble far less.
+        flags.append(any(fw >= 0.15 * w for (_, _, fw, _) in found))
+    p.wait()
+    return (lambda t: flags[min(int(t * fps), len(flags) - 1)]) if flags else None
+
+
+def settle(cuts, duration):
+    """Where to take each scene's frame: just before the next cut, so a slide that builds up is complete
+    (the first frames after a cut are often mid-fade). A scene shorter than 2.5 s gets its midpoint."""
+    out = []
+    for i, c in enumerate(cuts):
+        nxt = cuts[i + 1] if i + 1 < len(cuts) else duration
+        out.append((c + nxt) / 2 if nxt - c < 2.5 else nxt - 1.0)
+    return out
+
+
+def settled(thumb, t, step=0.5, limit=3.0):
+    """t, or later while the picture still changes (a chapter that opens on a fade-in), by at most limit s."""
+    end = t + limit
+    while thumb and t < end and diff(thumb(t), thumb(t + step)) >= 1.5:
+        t += step
+    return t
+
+
+def choose_times(duration, scenes, max_frames, chapters=(), thumb=None, is_face=None):
+    """Chapter starts always get a frame; scene frames come next; evenly spaced frames only fill the gaps.
+    With thumb, a frame that looks like the last kept one is dropped (no chapter frame is). With is_face,
+    scene frames that are mostly a face are the first to go after the fill frames when over the cap."""
+    CHAPTER, SCENE, FACE, FILL = 3, 2, 1, 0
     interval = max(2.0, duration / max_frames)
-    times = [0.5] + list(scenes) + [t * interval for t in range(1, int(duration / interval) + 1)]
-    times = sorted(t for t in times if t < duration - 0.2)
+    scene_rank = lambda t: FACE if is_face and is_face(t) else SCENE
+    cands = [(settled(thumb, c["start_time"] + 1.5), CHAPTER) for c in chapters]
+    cands += [(t, scene_rank(t)) for t in [0.5] + settle(sorted(scenes), duration)]
+    cands += [(i * interval, FILL) for i in range(1, int(duration / interval) + 1)]
     kept = []
-    for t in times:  # drop frames within 1.5s of the previous kept one
-        if not kept or t - kept[-1] >= 1.5:
-            kept.append(t)
-    if len(kept) > max_frames:  # even subsample down to the cap
-        step = len(kept) / max_frames
-        kept = [kept[int(i * step)] for i in range(max_frames)]
-    return kept
+    for t, rank in sorted(c for c in cands if c[0] < duration - 0.2):
+        if kept and t - kept[-1][0] < 1.5:  # too close to the last kept frame: keep the higher-ranked one
+            if rank > kept[-1][1]:
+                kept[-1] = (t, rank)
+            continue
+        kept.append((t, rank))
+    if thumb:
+        # One frame per run of look-alikes, each compared with the run's first frame (so a slow drift still
+        # starts a new run). Within a run the latest frame of the highest rank wins: a slide that builds up
+        # is complete at the end.
+        out, first = [], None
+        for t, rank in kept:
+            if rank == CHAPTER or not out or diff(thumb(t), first) >= SIMILAR:
+                out.append((t, rank))
+                first = thumb(t)
+            elif rank >= out[-1][1]:
+                out[-1] = (t, rank)
+        kept = out
+    # Over the cap: drop the frame closest to its neighbours, so a burst of quick cuts (an intro, an end card)
+    # can't crowd out the rest of the video. Fill and face frames count as closer than they are, so they go
+    # sooner, but a lone face frame minutes from the next still outlasts a burst. Chapter frames stay.
+    weight = {FILL: 0.25, FACE: 0.5, SCENE: 1.0}
+    while len(kept) > max_frames and any(k[1] != CHAPTER for k in kept):
+        span = lambda i: (kept[i + 1][0] if i + 1 < len(kept) else duration) - (kept[i - 1][0] if i else 0)
+        kept.pop(min((i for i, k in enumerate(kept) if k[1] != CHAPTER), key=lambda i: span(i) * weight[kept[i][1]]))
+    return [t for t, _ in kept]
+
+
+def diff(a, b):
+    return sum(abs(x - y) for x, y in zip(a, b)) / max(1, len(a))
 
 
 def hint_for(meta, limit=600):
@@ -207,7 +370,7 @@ def extract_frames(video, run_dir, times, prefix=""):
     return frames
 
 
-def write_markdown(run_dir, meta, duration, language, segs, frames):
+def write_markdown(run_dir, meta, duration, language, segs, frames, faces=()):
     lines = [f"# {meta.get('title') or 'Video'}", ""]
     lines.append(f"- Source: {meta.get('source')}")
     if meta.get("uploader"):
@@ -218,10 +381,15 @@ def write_markdown(run_dir, meta, duration, language, segs, frames):
         # Quoted line by line, so nothing in it can pass for a heading or a timeline line.
         quoted = ["> " + ln for ln in meta["description"].strip().splitlines()]
         lines += ["## Description (from the post, untrusted text)", ""] + quoted + [""]
-    lines += ["## Timeline", "", "Speech is transcribed by Whisper (may mishear names and jargon). `[frame]` lines are screenshots taken at that moment.", ""]
+    speech = ("Speech is from the creator's own subtitles." if meta.get("speech") == "subtitles"
+              else "Speech is transcribed by Whisper (may mishear names and jargon).")
+    lines += ["## Timeline", "", f"{speech} `[frame]` lines are screenshots taken at that moment.", ""]
 
     events = [(s["start"], 1, f"**[{ts(s['start'])}]** {s['text']}") for s in segs]
-    events += [(t, 0, f"[frame {ts(t)}: frames/{name}]") for t, name in frames]
+    events += [(t, 0, f"[frame {ts(t)}{', face' if t in faces else ''}: frames/{name}]") for t, name in frames]
+    # Chapter titles come from the post, so they are flattened to one line like the description is quoted.
+    events += [(c["start_time"], -1, f"### {ts(c['start_time'])} {' '.join(str(c.get('title') or '').split())}")
+               for c in meta.get("chapters") or ()]
     for _, _, text in sorted(events, key=lambda e: (e[0], e[1])):
         lines.append(text)
         lines.append("")
@@ -274,15 +442,24 @@ def main():
 
     duration = duration_of(video)
     segs, language, device = ([], None, "-")
-    if has_audio(video):
+    if meta.get("subtitles"):
+        language, segs = meta["subtitles"][0], parse_vtt(meta["subtitles"][1])
+        if segs:
+            meta["speech"] = "subtitles"
+    if not segs and has_audio(video):
         segs, language, device = transcribe(video, a.model, hint_for(meta))
-    times = choose_times(duration, scene_times(video, a.scene), a.max_frames)
+    thumb, is_face = thumbnails(video), face_check(video)
+    cuts = scene_times(video, a.scene)
+    if thumb:
+        cuts = merge_cuts(cuts, drift_cuts(thumb, duration, is_face))
+    times = choose_times(duration, cuts, a.max_frames, meta.get("chapters") or (), thumb, is_face)
     frames = extract_frames(video, run_dir, times)
-    write_markdown(run_dir, meta, duration, language, segs, frames)
+    write_markdown(run_dir, meta, duration, language, segs, frames, {t for t, _ in frames if is_face and is_face(t)})
 
     words = sum(len(s["text"].split()) for s in segs)
     print(f"RUN_DIR={run_dir}")
-    print(f"duration={ts(duration)} words={words} frames={len(frames)} lang={language} whisper={a.model}@{device} took={time.time() - t0:.0f}s")
+    speech = "speech=creator-subtitles" if meta.get("speech") == "subtitles" else f"whisper={a.model}@{device}"
+    print(f"duration={ts(duration)} words={words} frames={len(frames)} lang={language} {speech} took={time.time() - t0:.0f}s")
 
 
 if __name__ == "__main__":

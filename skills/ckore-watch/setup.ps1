@@ -31,6 +31,14 @@ if ($LASTEXITCODE -ne 0) {
     & $py -m pip install -q --disable-pip-version-check -U yt-dlp
 }
 
+# OpenCV's face detector (Haar cascade; 4.x only, 5.0 dropped it) marks frames that are mostly a face (a talking head). Optional: without it watch.py marks none.
+& $py -c "import cv2; cv2.CascadeClassifier" 2>$null
+if ($LASTEXITCODE -ne 0) {
+    Write-Output 'Installing OpenCV (headless) for face marks...'
+    & $py -m pip install -q --disable-pip-version-check "opencv-python-headless<5"
+    if ($LASTEXITCODE -ne 0) { Write-Output 'OpenCV failed to install; watch.py will run without face marks.' }
+}
+
 # An NVIDIA card makes Whisper ~10x faster; it needs the CUDA libraries as pip packages. Without one, watch.py uses the CPU.
 if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
     & $py -c "import nvidia.cublas, nvidia.cudnn" 2>$null
