@@ -142,6 +142,13 @@ class NightGuard(unittest.TestCase):
         self.blocked(tool="mcp__db1__apply_migration", name="x")
         self.allowed(tool="mcp__other__read", name="x")
 
+    def test_merge_selectors_the_guard_cannot_check_are_denied(self):
+        self.arm()
+        self.blocked(command="gh pr merge night/b")
+        self.blocked(command="gh pr merge https://github.com/o/r/pull/7")
+        self.blocked(command="gh pr merge 7 --repo o/r")
+        self.blocked(command="gh pr merge -R o/r 7")
+
     def test_prs_go_to_a_night_base_only(self):
         self.arm()
         self.blocked(command="gh pr create --title x")

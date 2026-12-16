@@ -1,6 +1,6 @@
 # Night council core
 
-Shared by `ckore-nightwatch` (work repos) and `ckore-night-jam` (games). No `SKILL.md` here on purpose: it never triggers by itself. Each skill says "follow CORE §n" and adds rules; where they differ the skill wins, but it may only be stricter on safety. `(Ln)` tags point at the evidence in `~/.claude/retro/LESSONS.md`; design record in `docs/night-council-split/`.
+Shared by `ckore-nightwatch` (work repos) and `ckore-night-jam` (games, from the separate claude-game-workflow repo). No `SKILL.md` here on purpose: it never triggers by itself. Each skill says "follow CORE §n" and adds rules; where they differ the skill wins, but it may only be stricter on safety. `(Ln)` tags point at the evidence in `~/.claude/retro/LESSONS.md`;.
 
 ## 1. Roles
 
@@ -48,7 +48,7 @@ Then write `.claude/night/STATE.md` (gitignore `.claude/night/`): goal, deadline
 
 ## 5. Council round (bias guards)
 
-Same-model critics drift toward the proposer's visible preference; the guards keep Hand and Leg independent and grounded (`docs/night-council-split/council-guards.md`). Skipped in sprint mode.
+Same-model critics drift toward the proposer's visible preference; the guards keep Hand and Leg independent and grounded. Skipped in sprint mode.
 
 - **G1 Sealed:** the Head writes its ranking, one line per option, under `## Sealed` in `STATE.md` first. Critics never see `STATE.md`.
 - **G2 Equal effort:** ≤3 options in one template, lengths ±20%: `what · why now · cost · risk/tier · how we'd verify · strongest reason NOT to`. No preference words.

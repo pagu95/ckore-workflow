@@ -158,4 +158,11 @@ Tests: `python -I hooks/test_git_guard.py`.
 
 ## `night_guard.py`
 
-A fail-closed `PreToolUse` hook for unattended nights. Wire it once in `~/.claude/settings.json` (matcher `Bash|PowerShell|Read|Grep|Glob|Write|Edit|mcp__.*`); it does nothing until a night arms it for one repo with `python -I hooks/night_guard.py arm --project <repo> --until <time>`. From then until the deadline, that session and its subagents are blocked from destructive git (force push, push to a protected branch, `reset --hard`, `--no-verify`), `gh` mutations, `.env*` reads, new CI workflows, and any CLI or connector you deny. Arming again can only tighten. Any error while deciding blocks, so a missing script blocks every tool: move it only together with the settings path. Tests: `python -I hooks/test_night_guard.py`.
+A fail-closed `PreToolUse` hook for unattended nights. Wire it once in `~/.claude/settings.json` (matcher `Bash|PowerShell|Read|Grep|Glob|Write|Edit|mcp__.*`); it does nothing until a night arms it for one repo with `python -I hooks/night_guard.py arm --project <repo> --until <time>`. From then until the deadline, that session and its subagents are blocked from destructive git (force push, push to a protected branch, `reset --hard`, `--no-verify`), `gh` mutations, `.env*` reads, new CI workflows, and any CLI or connector you deny. Arming again can only tighten. Any error while deciding blocks, so a missing script blocks every tool: move it only together with the settings path. Settings snippet (under `hooks.PreToolUse`; use the absolute path, because a wrong path blocks every tool):
+
+```json
+{ "matcher": "Bash|PowerShell|Read|Grep|Glob|Write|Edit|mcp__.*",
+  "hooks": [ { "type": "command", "command": "python -I \"<repo>/hooks/night_guard.py\"" } ] }
+```
+
+Tests: `python -I hooks/test_night_guard.py`.

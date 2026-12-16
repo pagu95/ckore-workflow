@@ -201,8 +201,13 @@ def check_shell(tokens, cwd, m):
                     base = a.split("=", 1)[1]
             if not base or base in protected:
                 return "gh pr create needs --base <night base> (never a protected branch)"
-        if sub == ["pr", "merge"] and pr_base(cwd, rest[2:]) in protected:
-            return "merging a PR into a protected branch is denied"
+        if sub == ["pr", "merge"]:
+            margs = rest[2:]
+            if any(a in ("-R", "--repo") or a.startswith("--repo=") for a in margs) or any(
+                    not a.startswith("-") and not re.fullmatch(r"\d+", a) for a in margs):
+                return "gh pr merge takes a PR number in this repo (a branch, URL or --repo can't be checked)"
+            if pr_base(cwd, margs) in protected:
+                return "merging a PR into a protected branch is denied"
     return None
 
 

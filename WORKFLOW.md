@@ -74,6 +74,7 @@ Done when: a test that fails today passes, and the PR touches only the files the
 | The same correction a second time | `/ckore-correct` |
 | Once a week, or after a session over ~$50 (from a fresh session) | `/ckore-retro` (cost and quality trend), `/ckore-retro <session id>`, or only one pass: `/ckore-retro cost`, `/ckore-retro quality` |
 | A repo's sessions start over ~60k tokens, or after adding plugins or connectors | `/ckore-context-trim` |
+| Decided work to run unattended while you sleep (plans, labelled issues) | `ckore-nightwatch` (typed only; arm `hooks/night_guard.py` first) |
 | The disk is filling up, or a batch or worktree failed for lack of space | `/ckore-clean-worktrees` |
 
 ## Implementation: inline or subagents?

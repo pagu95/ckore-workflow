@@ -1,6 +1,6 @@
 ---
 name: ckore-nightwatch
-description: Run an unattended overnight loop on a real work repo (apps with prod data) after a short evening round. A Scout gathers approved plans and user-labelled issues, the council (Head, Hand, Leg) picks the smallest verifiable tasks, a Hat specs and reviews, a Glove builds with ckore-tdd, and tiered tasks merge behind the full local gate. Migrations, auth, RLS, secrets and CI are never built at night. Paces itself against the plan limits and wakes after the reset. Use for /ckore-nightwatch, "work through the night on the backlog", "nightwatch". Games use ckore-night-jam.
+description: Run an unattended overnight loop on a real work repo (apps with prod data) after a short evening round. A Scout gathers approved plans and user-labelled issues, the council (Head, Hand, Leg) picks the smallest verifiable tasks, a Hat specs and reviews, a Glove builds with ckore-tdd, and tiered tasks merge behind the full local gate. Migrations, auth, RLS, secrets and CI are never built at night. Paces itself against the plan limits and wakes after the reset. Use for /ckore-nightwatch, "work through the night on the backlog", "nightwatch". Games use ckore-night-jam (in the claude-game-workflow repo).
 argument-hint: "[until HH:MM] goal: <measurable backlog outcome> [source: plans|issues|bugs|debt] [repos: a,b] [merge: auto|pr-only] [cap: N] [parallel: N]"
 disable-model-invocation: true
 ---
@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 Follow `~/.claude/skills/ckore-night-council/CORE.md` for the roles, permissions, onboarding format, evening round, council guards, the feature loop, ticks, usage gate, limit hit and wrap-up. Read it first, in the same message as the profile. This file adds what a codebase with production data needs. It may only make CORE stricter.
 
-Design record and sources: `docs/night-council-split/software.md` in the claude-workflow repo.
+The design record and sources are in the author's private notes, not in this repo.
 
 **The principle:** enforce mechanically, not in the prompt. A code freeze written in a prompt is a request, not a control. In July 2025, Replit's agent dropped a founder's production tables during a declared freeze. So the layers are: deny rules, then fail-closed hooks, then the local gate, then review.
 
