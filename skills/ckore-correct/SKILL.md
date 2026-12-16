@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Correct
 
-Built on poteto's `correct`, with Matt Pocock's `retro`, `writing-for-agents` and `git-guardrails`. Feedback memories and CLAUDE.md rules can be skipped without anything failing. This skill moves the important ones to a place where skipping them does fail, and deletes the rest.
+Built on poteto's `correct` and the talk "All Code Is Slop (Except Mine)" (Lauren Tan, AI Engineer Code Summit, 2026), with Matt Pocock's `retro`, `writing-for-agents` and `git-guardrails`. Feedback memories and CLAUDE.md rules can be skipped without anything failing. This skill moves the important ones to a place where skipping them does fail, and deletes the rest.
 
 **Profile.** The active profile's "Guardrails" section lists the known candidates for this project.
 
@@ -26,22 +26,25 @@ A class counts once it has happened **twice**. Mark each class as one of two kin
 
 ## 2. Fix each class at the highest level that works
 
-1. **Architecture**: one supported way of doing it. For example, a single helper that resolves the environment and DB, so code can't pick the wrong one.
+1. **Architecture**: one supported way of doing it, so the mistake can't be written. For example, a single helper that resolves the environment and DB, so code can't pick the wrong one; or two top-level folders that a dependency rule forbids from importing each other.
 2. **Claude Code hook**: a PreToolUse hook that exits 2 with a message naming the right action. A generic starting set, adapted from Matt's `git-guardrails`:
    - a push to the base branch
    - `reset --hard`, `clean -f`, `branch -D`, `checkout .` and `restore .`
 
    Add the profile's "Guardrails" items to it. Match these inside `&&` chains and `sh -c` too, not only at the start of the command.
-3. **Lint, type or CI check**: the error message names the file or function to use instead.
+3. **Lint, type or CI check**: the error message names the file or function to use instead, and the cause to fix, so the agent fixes the cause instead of patching around it. Product code can't switch the rule off. An agent writes its excuse for skipping the fix into the suppression comment. ESLint's `noInlineConfig` covers only `eslint-disable`. `@ts-ignore` needs `@typescript-eslint/ban-ts-comment`, and other suppressions (`# type: ignore`, `# noqa`) need the same check to grep for them.
 4. **Test**: it fails when the behaviour breaks, and not when only the internals change.
 5. **Docs or memory**: last, and only for judgement calls.
 
+**Clear out the old occurrences.** A new check stops new cases, but the old ones still look like the codebase's pattern, and the next agent copies them. Fix them in the same change when there are a few. With more, the check starts from a baseline file that lists the files allowed to break it today. The check enforces that the list only shrinks: it fails when a file is added, and when a listed file no longer breaks the rule. Fix the listed files later with `ckore-refactor`, giving it the list as the target. Use `ckore-diagnose` for files whose old occurrence is a live bug, such as the wrong env or id.
+
 ## 3. Prune
 
-In the same sweep, delete:
+In the same sweep, delete or narrow:
 
 - **No-op rules**, ones the model already follows by default. To test one, remove the line and see whether the behaviour changes.
 - **Duplicates**, so that each meaning has one source.
+- **Over-broad rules.** Narrow a rule written from one correction that reads wider than that correction, back to the case it came from. Agents treat a small correction as a law that may never be broken again.
 
 For rules that stay, state the target behaviour ("write X") rather than the ban, because a negation pulls the banned thing into context. Keep a prohibition only as a hard guardrail, paired with its positive target.
 
@@ -49,7 +52,7 @@ For rules that stay, state the target behaviour ("write X") rather than the ban,
 
 For each enforcement, show it **failing on the real past mistake**. Present one table and ask before editing any repo, hook or settings file:
 
-| Class | Kind | Evidence (quote, session) | Level | Enforcer | Proof it fails |
-|---|---|---|---|---|---|
+| Class | Kind | Evidence (quote, session) | Level | Enforcer | Proof it fails | Old occurrences (fixed / baselined) |
+|---|---|---|---|---|---|---|
 
 When the user approves, apply one change per class and **delete the memory or CLAUDE.md line it replaces**, so the context shrinks.

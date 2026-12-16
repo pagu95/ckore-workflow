@@ -32,6 +32,7 @@ Work in vertical slices: one behaviour through all its layers, then the next. Do
 From the Karpathy guidelines' "surgical changes". Every changed line traces back to the task.
 - Leave nearby code, comments and formatting as they are, and match the file's existing style.
 - Remove the imports, variables and functions your change left unused. Dead code that was already there gets a mention in your report, not a delete.
+- When the right fix is hard, fix the cause or stop and report it. Don't write a comment, suppression or timer that explains the workaround away: the next agent copies it as the pattern.
 
 ## What makes a test worth keeping
 

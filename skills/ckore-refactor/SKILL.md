@@ -6,7 +6,7 @@ argument-hint: "the code to reshape, or empty to look for candidates"
 
 # Refactor
 
-Built on poteto's Refactoring playbook with his `laziness-protocol`, `subtract-before-you-add`, `migrate-callers-then-delete-legacy-apis` and `minimize-reader-load` principles, and Matt Pocock's `improve-codebase-architecture` (the hot-spot scan, the explorer brief and the deletion test), and three rules from DietrichGebert's ponytail. The structure changes and the behaviour does not. A refactor that finds a bug or a missing feature splits it out: ship the structural change first against the pinned behaviour, then send the rest to `ckore-diagnose` or `ckore-design`.
+Built on poteto's Refactoring playbook with the `laziness-protocol`, `subtract-before-you-add`, `migrate-callers-then-delete-legacy-apis` and `minimize-reader-load` principles, and Matt Pocock's `improve-codebase-architecture` (the hot-spot scan, the explorer brief and the deletion test), and three rules from DietrichGebert's ponytail. The structure changes and the behaviour does not. A refactor that finds a bug or a missing feature splits it out: ship the structural change first against the pinned behaviour, then send the rest to `ckore-diagnose` or `ckore-design`.
 
 **Profile.** "Repos and readers" lists callers outside this repo, "Risky areas" marks code that gets `ckore-blast-radius` after, and "Test and build" gives the commands.
 
