@@ -118,7 +118,7 @@ Tests: `python -I hooks/test_pr_body_guard.py`.
 
 Fire log: every Agent call it evaluates appends one line to `~/.claude/brief-guard/runs.jsonl` (`pass`, `block-model` (L30) or `block-claude-md` (L18), with `session`, `agent_type`, `model`; no prompt text), via `fire_log.py`. Tests: `python -I hooks/test_fire_log.py`.
 
-A `PreToolUse` hook on `Agent`. It blocks a general-purpose agent (or one with no `subagent_type`) that sets no `model`, since it would inherit the main thread's Opus (L30); typed agents such as Explore and prod-investigator pass. Replayed 2026-11-17 over 30 days of transcripts: 106 calls in 16 sessions would have been held for a model choice, none of them `ckore-review` agents (those already set one). It also blocks an agent whose description starts with an overnight-council role (Hat, Glove, Scout, Tester, Hand, Leg) unless its brief contains "Don't re-read CLAUDE.md" (straight or curly apostrophe), the line the council's core rules require (the overnight skills aren't in this release). Any other tool and bad input pass. On a 2026-11-05 overnight run, none of 76 briefs carried the line and subagents read CLAUDE.md files 32 times; 45 of those agents would have been blocked.
+A `PreToolUse` hook on `Agent`. It blocks a general-purpose agent (or one with no `subagent_type`) that sets no `model`, since it would inherit the main thread's Opus (L30); typed agents such as Explore and prod-investigator pass. Replayed 2026-11-17 over 30 days of transcripts: 106 calls in 16 sessions would have been held for a model choice, none of them `ckore-review` agents (those already set one). It also blocks an agent whose description starts with an overnight-council role (Hat, Glove, Scout, Tester, Hand, Leg) unless its brief contains "Don't re-read CLAUDE.md" (straight or curly apostrophe), the line the council's core rules require. Any other tool and bad input pass. On a 2026-11-05 overnight run, none of 76 briefs carried the line and subagents read CLAUDE.md files 32 times; 45 of those agents would have been blocked.
 
 Tests: `python -I hooks/test_brief_guard.py`.
 
@@ -155,3 +155,7 @@ Tests: `python -I hooks/test_git_guard.py`.
 { "matcher": "Bash",
   "hooks": [ { "type": "command", "command": "python -I \"<repo>/hooks/git_guard.py\"" } ] }
 ```
+
+## `night_guard.py`
+
+A fail-closed `PreToolUse` hook for unattended nights. Wire it once in `~/.claude/settings.json` (matcher `Bash|PowerShell|Read|Grep|Glob|Write|Edit|mcp__.*`); it does nothing until a night arms it for one repo with `python -I hooks/night_guard.py arm --project <repo> --until <time>`. From then until the deadline, that session and its subagents are blocked from destructive git (force push, push to a protected branch, `reset --hard`, `--no-verify`), `gh` mutations, `.env*` reads, new CI workflows, and any CLI or connector you deny. Arming again can only tighten. Any error while deciding blocks, so a missing script blocks every tool: move it only together with the settings path. Tests: `python -I hooks/test_night_guard.py`.
