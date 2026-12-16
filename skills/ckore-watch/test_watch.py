@@ -101,6 +101,35 @@ class Phrases(unittest.TestCase):
         self.assertEqual([len(p["text"].split()) for p in watch.phrases(words)], [14, 6])
 
 
+class WhisperOptions(unittest.TestCase):
+    def test_each_window_is_decoded_on_its_own_so_large_v3_does_not_skip_speech(self):
+        # Conditioning on the previous window made large-v3 drop ~10 s spans of a Greek video.
+        self.assertIs(watch.whisper_options(None)["condition_on_previous_text"], False)
+
+    def test_keeps_vad_word_timestamps_and_the_spelling_hint(self):
+        opts = watch.whisper_options("ΕΟΑΝ Envipco")
+        self.assertEqual((opts["vad_filter"], opts["word_timestamps"], opts["beam_size"], opts["initial_prompt"]),
+                         (True, True, 5, "ΕΟΑΝ Envipco"))
+
+    def test_a_known_language_is_passed_so_whisper_does_not_guess_again(self):
+        self.assertEqual(watch.whisper_options(None, "el")["language"], "el")
+        self.assertIsNone(watch.whisper_options(None)["language"])
+
+
+class ModelChoice(unittest.TestCase):
+    def test_english_gets_the_fast_small_model(self):
+        self.assertEqual(watch.pick_model(None, "en"), "small")
+
+    def test_any_other_language_gets_large_v3(self):
+        # small misspelled ~1 Greek word in 8-10; large-v3 ~1 in 40-50.
+        self.assertEqual(watch.pick_model(None, "el"), "large-v3")
+        self.assertEqual(watch.pick_model(None, "de"), "large-v3")
+
+    def test_an_explicit_model_always_wins(self):
+        self.assertEqual(watch.pick_model("medium", "el"), "medium")
+        self.assertEqual(watch.pick_model("large-v3", "en"), "large-v3")
+
+
 class FrameTimes(unittest.TestCase):
     def test_scene_frame_is_taken_just_before_the_next_cut(self):
         # a slide that builds up over seconds is complete just before the next cut, not 1.5 s after its own

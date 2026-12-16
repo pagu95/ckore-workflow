@@ -16,12 +16,13 @@ Run `powershell -NoProfile -File "$env:USERPROFILE\.claude\skills\ckore-watch\se
 
 ## 2. Run
 
-`& "<VIDEO_PY>" -I "$env:USERPROFILE\.claude\skills\ckore-watch\watch.py" "<url-or-file>"` (PowerShell timeout 600000). It prints `RUN_DIR=...` and a stats line. A 40 s reel takes ~10 s on a GPU, a 15 min video ~2 min; on CPU about 10x longer, so run anything over 10 minutes in the background.
+`& "<VIDEO_PY>" -I "$env:USERPROFILE\.claude\skills\ckore-watch\watch.py" "<url-or-file>"` (PowerShell timeout 600000). It prints `RUN_DIR=...` and a stats line. A 40 s reel takes ~10 s on a GPU, a 15 min video ~2 min; on CPU about 10x longer, so run anything over 10 minutes in the background. Non-English speech gets large-v3, which is several times slower than small on CPU: there, run any non-English video in the background.
 
 | Option | When |
 |---|---|
 | `--max-frames 30` | videos over ~10 minutes (default 20) |
-| `--model medium` | heavy accent, noisy audio, or Whisper got many words wrong |
+| `--model large-v3` | English with a heavy accent, noisy audio, or many wrong words (non-English already gets large-v3: ~28 min of Greek took ~6 min on a GPU) |
+| `--language el` | the stats line shows the wrong `lang=` (music or an English intro fooled detection) |
 | `--cookies-from-browser firefox` | the site wants a login (Instagram often does). Ask the user first: it reads their browser's login. Chrome only works while Chrome is closed |
 | `<run-dir> --zoom 09:38-09:48 --every 3` | something shown on screen but never said (a price list, code, settings): extra frames from an earlier run |
 

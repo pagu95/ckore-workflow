@@ -169,7 +169,19 @@ def has_audio(video):
     return bool(r.stdout.strip())
 
 
-def transcribe(video, model_name, hint=None):
+def whisper_options(hint, language=None):
+    # condition_on_previous_text=False: decoding each 30 s window on its own stops large-v3
+    # from silently dropping ~10 s spans (seen on a 27 min Greek video).
+    return {"vad_filter": True, "beam_size": 5, "initial_prompt": hint, "word_timestamps": True,
+            "condition_on_previous_text": False, "language": language}
+
+
+def pick_model(requested, language):
+    """small is fine for English; other languages need large-v3 (Greek: ~1 word in 8-10 wrong on small)."""
+    return requested or ("small" if language == "en" else "large-v3")
+
+
+def transcribe(video, model_name=None, hint=None, language=None):
     # Decode with ffmpeg ourselves (16 kHz mono float32) so faster-whisper never touches PyAV.
     import numpy as np
 
@@ -184,15 +196,21 @@ def transcribe(video, model_name, hint=None):
 
     for device, compute in devices:
         try:
-            model = WhisperModel(model_name, device=device, compute_type=compute)
-            segments, info = model.transcribe(audio, vad_filter=True, beam_size=5, initial_prompt=hint, word_timestamps=True)
+            small = None
+            if model_name is None and language is None:
+                # Detect from speech (VAD skips music intros) over 3 windows, with the cheap model.
+                small = WhisperModel("small", device=device, compute_type=compute)
+                language = small.detect_language(audio, vad_filter=True, language_detection_segments=3)[0]
+            name = pick_model(model_name, language)
+            model = small if small and name == "small" else WhisperModel(name, device=device, compute_type=compute)
+            segments, info = model.transcribe(audio, **whisper_options(hint, language))
             segments = list(segments)
             break
         except Exception as e:  # no usable GPU: fall back to CPU
             if device == "cpu":
                 raise
             print(f"GPU transcription failed ({type(e).__name__}: {e}); using CPU", file=sys.stderr)
-    return phrases([w for s in segments for w in (s.words or [])]), info.language, device
+    return phrases([w for s in segments for w in (s.words or [])]), info.language, f"{name}@{device}"
 
 
 def phrases(words, max_words=14, max_secs=6.0):
@@ -417,7 +435,9 @@ def zoom(run_dir, span, every):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("source", help="URL (YouTube, Instagram, TikTok, ...) or local video file")
-    ap.add_argument("--model", default="small", help="Whisper model: tiny, base, small, medium, large-v3")
+    ap.add_argument("--model", default=None,
+                    help="Whisper model: tiny, base, small, medium, large-v3 (default: small for English, large-v3 otherwise)")
+    ap.add_argument("--language", default=None, help="spoken language code, e.g. el, when detection guesses wrong")
     ap.add_argument("--max-frames", type=int, default=20)
     ap.add_argument("--scene", type=float, default=0.3, help="scene-change threshold (lower = more frames)")
     ap.add_argument("--cookies-from-browser", default=None, help="e.g. firefox, for logged-in-only posts")
@@ -441,13 +461,13 @@ def main():
         (run_dir / "source.txt").write_text(str(video), encoding="utf-8")  # so --zoom finds it later
 
     duration = duration_of(video)
-    segs, language, device = ([], None, "-")
+    segs, language, whisper = ([], None, "-")
     if meta.get("subtitles"):
         language, segs = meta["subtitles"][0], parse_vtt(meta["subtitles"][1])
         if segs:
             meta["speech"] = "subtitles"
     if not segs and has_audio(video):
-        segs, language, device = transcribe(video, a.model, hint_for(meta))
+        segs, language, whisper = transcribe(video, a.model, hint_for(meta), a.language)
     thumb, is_face = thumbnails(video), face_check(video)
     cuts = scene_times(video, a.scene)
     if thumb:
@@ -458,7 +478,7 @@ def main():
 
     words = sum(len(s["text"].split()) for s in segs)
     print(f"RUN_DIR={run_dir}")
-    speech = "speech=creator-subtitles" if meta.get("speech") == "subtitles" else f"whisper={a.model}@{device}"
+    speech = "speech=creator-subtitles" if meta.get("speech") == "subtitles" else f"whisper={whisper}"
     print(f"duration={ts(duration)} words={words} frames={len(frames)} lang={language} {speech} took={time.time() - t0:.0f}s")
 
 
