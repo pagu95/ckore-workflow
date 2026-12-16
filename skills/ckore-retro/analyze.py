@@ -946,29 +946,60 @@ def trend(n, exclude, P, pnote):
 SMELL_LOG = os.path.expanduser("~/.claude/retro/smells.jsonl")
 
 
-def smell_summary(path, days, now):
-    """([(smell, findings, branches, flagged)], bad lines) over the last `days`, from the log
-    `ckore-review` appends to; None when there is no log. Flagged: found on 2+ distinct branches."""
+def smell_records(path, days, now):
+    """(records from the last `days`, malformed line count) from the log `ckore-review`
+    appends to; None when there is no log."""
     try:
         lines = open(path, encoding="utf-8").read().splitlines()
     except OSError:
         return None
     since = (now - datetime.timedelta(days=days)).date()
-    found, branches, bad = collections.Counter(), collections.defaultdict(set), 0
+    records, bad = [], 0
     for line in filter(str.strip, lines):
         try:
             d = json.loads(line)
             when = datetime.date.fromisoformat(str(d["date"])[:10])
-            smell = d["smell"]
+            d["smell"]
         except (ValueError, KeyError, TypeError):
             bad += 1
             continue
         if when >= since:
-            found[smell] += 1
-            branches[smell].add((d.get("repo"), d.get("branch")))
+            records.append(d)
+    return records, bad
+
+
+def smell_summary(path, days, now):
+    """([(smell, findings, branches, flagged)], bad lines); None when there is no log.
+    Flagged: found on 2+ distinct branches."""
+    got = smell_records(path, days, now)
+    if got is None:
+        return None
+    records, bad = got
+    found, branches = collections.Counter(), collections.defaultdict(set)
+    for d in records:
+        found[d["smell"]] += 1
+        branches[d["smell"]].add((d.get("repo"), d.get("branch")))
     rows = [(s, n, len(branches[s]), len(branches[s]) >= 2)
             for s, n in sorted(found.items(), key=lambda x: (-x[1], x[0]))]
     return rows, bad
+
+
+def smell_files(path, days, now):
+    """{smell: [("repo/file", distinct branches)]}, most branches first. `file` may be one path
+    or a list; a trailing :line or :start-end is dropped; lines without a usable file are skipped."""
+    records, _ = smell_records(path, days, now) or ([], 0)
+    seen = collections.defaultdict(set)
+    for d in records:
+        files = d.get("file")
+        for f in files if isinstance(files, list) else [files]:
+            if isinstance(f, str) and f.strip():
+                f = re.sub(r":\d+(-\d+)?$", "", f.strip())
+                label = f"{d['repo']}/{f}" if d.get("repo") else f
+                seen[(d["smell"], label)].add((d.get("repo"), d.get("branch")))
+    out = collections.defaultdict(list)
+    for (smell, label), b in sorted(seen.items(), key=lambda x: (-len(x[1]), x[0])):
+        out[smell].append((label, len(b)))
+    return dict(out)
 
 
 def smells(days):
@@ -984,6 +1015,13 @@ def smells(days):
     print("|---|---:|---:|---|")
     for s, n, b, flag in rows:
         print(f"| {s} | {n} | {b} | {'yes' if flag else ''} |")
+    files = smell_files(SMELL_LOG, days, now)
+    hot = [(s, files[s][:3]) for s, _, _, flag in rows if flag and files.get(s)]
+    if hot:
+        print()
+        print("Where the 2+ branch smells were found (file: branches):")
+        for s, top in hot:
+            print(f"- {s}: " + ", ".join(f"{f}: {b}" for f, b in top))
     if bad:
         print()
         print(f"skipped {bad} malformed line(s)")

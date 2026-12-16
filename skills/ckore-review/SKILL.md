@@ -102,7 +102,7 @@ A subagent's report is a claim. Open each `file:line` it cites and confirm it be
 Merge danger: <two-way|one-way> / <local|shared: readers> / <skim|read it all>
 ```
 
-Then log each confirmed Standards finding for `ckore-retro --smells`: append one line per finding to `~/.claude/retro/smells.jsonl` (create the folder if needed), `{"date": "<YYYY-MM-DD>", "repo": "<repo folder name>", "branch": "<branch>", "smell": "<id from the checklist>", "kind": "hard|judgement"}`. The file is machine-local; never copy it into a repo. Skip the log when re-reviewing the same unchanged diff.
+Then log each confirmed Standards finding for `ckore-retro --smells`: append one line per finding to `~/.claude/retro/smells.jsonl` (create the folder if needed), `{"date": "<YYYY-MM-DD>", "repo": "<repo folder name>", "branch": "<branch>", "smell": "<id from the checklist>", "kind": "hard|judgement", "file": "<repo-relative path, no :line>"}` (L32); a finding in several files logs one line per file. The file is machine-local; never copy it into a repo. Skip the log when re-reviewing the same unchanged diff.
 
 Keep the two axes separate and don't rerank across them. Leave out empty sections and anything a linter already enforces. Don't post the review on the PR.
 
