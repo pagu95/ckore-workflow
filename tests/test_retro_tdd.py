@@ -277,6 +277,16 @@ class SmellLog(unittest.TestCase):
     def test_missing_log_is_none(self):
         self.assertIsNone(analyze.smell_summary(os.path.join(tempfile.mkdtemp(), "nope.jsonl"), 30, self.NOW))
 
+    def test_files_per_smell_by_distinct_branches_ignoring_lines_without_a_file(self):
+        path = self.log(dict(self.row("duplicated-logic", "a"), file="src/x.ts"),
+                        dict(self.row("duplicated-logic", "b"), file="src/x.ts"),
+                        dict(self.row("duplicated-logic", "b"), file="src/x.ts"),
+                        dict(self.row("duplicated-logic", "c"), file="src/y.ts"),
+                        self.row("duplicated-logic", "d"),
+                        dict(self.row("duplicated-logic", "e", date="2026-09-01"), file="src/old.ts"))
+        self.assertEqual(analyze.smell_files(path, 30, self.NOW),
+                         {"duplicated-logic": [("src/x.ts", 2), ("src/y.ts", 1)]})
+
 
 if __name__ == "__main__":
     unittest.main()

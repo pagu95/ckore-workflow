@@ -971,6 +971,30 @@ def smell_summary(path, days, now):
     return rows, bad
 
 
+def smell_files(path, days, now):
+    """{smell: [(file, distinct branches)]} over the last `days`, most branches first. Lines
+    without a `file` (logged before ckore-review recorded one) and malformed lines are skipped."""
+    try:
+        lines = open(path, encoding="utf-8").read().splitlines()
+    except OSError:
+        return {}
+    since = (now - datetime.timedelta(days=days)).date()
+    seen = collections.defaultdict(set)
+    for line in filter(str.strip, lines):
+        try:
+            d = json.loads(line)
+            when = datetime.date.fromisoformat(str(d["date"])[:10])
+            smell, file = d["smell"], d.get("file")
+        except (ValueError, KeyError, TypeError, AttributeError):
+            continue
+        if file and when >= since:
+            seen[(smell, file)].add((d.get("repo"), d.get("branch")))
+    out = collections.defaultdict(list)
+    for (smell, file), b in sorted(seen.items(), key=lambda x: (-len(x[1]), x[0])):
+        out[smell].append((file, len(b)))
+    return dict(out)
+
+
 def smells(days):
     now = datetime.datetime.now(datetime.timezone.utc)
     got = smell_summary(SMELL_LOG, days, now)
@@ -984,6 +1008,13 @@ def smells(days):
     print("|---|---:|---:|---|")
     for s, n, b, flag in rows:
         print(f"| {s} | {n} | {b} | {'yes' if flag else ''} |")
+    files = smell_files(SMELL_LOG, days, now)
+    hot = [(s, files[s][:3]) for s, _, _, flag in rows if flag and files.get(s)]
+    if hot:
+        print()
+        print("Where the 2+ branch smells were found (file: branches):")
+        for s, top in hot:
+            print(f"- {s}: " + ", ".join(f"{f}: {b}" for f, b in top))
     if bad:
         print()
         print(f"skipped {bad} malformed line(s)")
