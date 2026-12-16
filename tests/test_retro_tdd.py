@@ -285,7 +285,16 @@ class SmellLog(unittest.TestCase):
                         self.row("duplicated-logic", "d"),
                         dict(self.row("duplicated-logic", "e", date="2026-09-01"), file="src/old.ts"))
         self.assertEqual(analyze.smell_files(path, 30, self.NOW),
-                         {"duplicated-logic": [("src/x.ts", 2), ("src/y.ts", 1)]})
+                         {"duplicated-logic": [("shop-web/src/x.ts", 2), ("shop-web/src/y.ts", 1)]})
+
+    def test_files_drop_line_numbers_split_lists_and_keep_repos_apart(self):
+        path = self.log(dict(self.row("duplicated-logic", "a"), file="src/x.ts:42"),
+                        dict(self.row("duplicated-logic", "b"), file=["src/x.ts:57-60", "src/z.ts"]),
+                        dict(self.row("duplicated-logic", "c"), repo="other", file="src/x.ts"),
+                        dict(self.row("duplicated-logic", "d"), file={"bad": 1}))
+        self.assertEqual(analyze.smell_files(path, 30, self.NOW),
+                         {"duplicated-logic": [("shop-web/src/x.ts", 2), ("other/src/x.ts", 1),
+                                               ("shop-web/src/z.ts", 1)]})
 
 
 if __name__ == "__main__":
