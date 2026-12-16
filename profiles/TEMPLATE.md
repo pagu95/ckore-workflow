@@ -35,6 +35,9 @@ Copy this file to `~/.claude/profiles/<name>.md` and fill in what applies. Leave
 ## Guardrails
 <!-- mechanical mistakes worth a hook (input for `ckore-correct`) -->
 
+## Nightwatch
+<!-- for `ckore-nightwatch`, one block per repo. Gate commands (test, types, lint, build); T3 path globs (migrations, auth, CI, env, shared code); mock tenants and which real tenants are never touched; smoke test and health URL; neighbour repos that read this repo's data, and off-limits repos; limits (PR cap, CI minutes); backlog source and the night label; night denies (CLIs, `mcp__<server>` prefixes, protected branches, no-write folders). Leave it out and the skill runs its onboarding round and drafts it. -->
+
 ## Names
 <!-- names to use exactly as written (for `ckore-unslop`) -->
 

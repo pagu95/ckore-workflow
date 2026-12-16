@@ -13,7 +13,7 @@ Built on Matt Pocock's `wayfinder`. A map is for planning, not building. It ends
 ## When to map
 
 - **Map** when you know roughly where you want to end up, but some answers need research, a prototype, or someone or something not here yet. Also map when later decisions depend on earlier ones, or when `ckore-design`'s question rounds keep growing instead of shrinking.
-- **Don't map** when the decisions fit one sitting (`ckore-design`), the work is already decided (build it, or nightwatch), or something is broken (`ckore-diagnose`). If charting finds no fog, say so and hand back to `ckore-design`.
+- **Don't map** when the decisions fit one sitting (`ckore-design`), the work is already decided (build it, or `ckore-nightwatch`), or something is broken (`ckore-diagnose`). If charting finds no fog, say so and hand back to `ckore-design`.
 - **Fog or ticket.** A question you can word sharply now is a ticket, even if it is blocked. A question you can't word yet is fog. Fog goes in "Not yet specified" and becomes a ticket once you can word it.
 
 ## The map

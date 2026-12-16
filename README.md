@@ -26,6 +26,8 @@ It works in the Claude Code CLI and the desktop app.
 | `ckore-prove` | Optional proof a change works: Playwright scenarios with screenshots, trace and video, then proof.html and a PR paragraph |
 | `ckore-unslop` | Short, plain text for PRs, commits and proposals |
 | `ckore-context-trim` | Measures what a session loads before any work, sorts it by real usage, trims per repo and asks before account-wide changes |
+| `ckore-nightwatch` | Unattended overnight work on a repo: a short evening round, then agents build, review and merge approved changes while you sleep, behind the night guard |
+| `ckore-night-council` | The council core the night skills share (`CORE.md`, `batch.js`): roles, briefs, gates and the batch runner. Not typed directly |
 | `ckore-clean-worktrees` | Frees disk: one script removes provably safe leftover worktrees across all repos, then one table and one question for the rest |
 
 Every skill is named `ckore-<name>`, so none clashes with a Claude Code built-in (Claude Code has its own resume and design commands) or with another plugin's skill.
@@ -99,6 +101,7 @@ Costs and counts in the skills, `CLAUDE.md` and the hooks README were measured o
 ```bash
 python -I -m unittest discover tests   # skill names, installer, Modern Web Guidance wiring, project-name parsing, leak check, worktree sweep
 python -I -m unittest discover hooks
+node --test skills/ckore-night-council/test_batch.mjs   # the night council's batch runner
 ```
 
 ## Credits and licence
