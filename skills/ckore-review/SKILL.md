@@ -81,10 +81,11 @@ Add this to both prompts:
   - shotgun surgery (`shotgun-surgery`)
   - raw strings standing in for ids and statuses (`raw-string-id`)
   - comments that narrate what the code does, or claim a constraint ("do not change") with no test or type behind it; keep only a non-obvious why (from poteto's `no-comments`) (`narrating-comment`)
+  - a workaround the diff justifies instead of fixing its cause: a comment explaining why the quick fix is fine; a new lint or type suppression (`eslint-disable`, `@ts-ignore`, `# noqa`, `# type: ignore`); or a timer, retry or sleep (`setTimeout`, `requestAnimationFrame`) that hides an ordering problem. Name the cause the fix should address. If the same workaround shows up again, it's a `ckore-correct` candidate (from poteto's talk "All Code Is Slop (Except Mine)") (`justified-workaround`)
 
 **Spec agent.** Give it the diff command and the spec. It reports:
 - missing or partial requirements
-- behaviour that wasn't asked for (scope creep, which flags larger-than-needed fixes)
+- behaviour that wasn't asked for (scope creep, which flags larger-than-needed fixes), including new markdown, docs or notes files the task didn't ask for
 - requirements implemented wrongly
 
 It quotes the spec line for each. It also flags, in a separate line, any place the spec itself looks wrong or misses a case.
