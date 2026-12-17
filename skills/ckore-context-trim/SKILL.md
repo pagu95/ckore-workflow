@@ -51,8 +51,8 @@ A skill family with 0 calls in every repo is the strongest signal. One with call
    - History and status sections → move verbatim to a history doc, leave a 1–2 line pointer.
    - Long gotchas → move verbatim to `docs/gotchas.md` (or the repo's equivalent), keep one line per rule plus its key symbol, grouped by area. Never drop a rule.
    - Leave commands, architecture, protocol and conventions unless clearly bloated.
-   - Move, don't reword. In a trial on a 17 KB CLAUDE.md, agents that reworded in place cut 15–21%. Agents that moved area rules out verbatim behind a "read before touching X" pointer cut 33–44%. The rewording also lost words: two `[pref]` rules lost a qualifier, and four rules lost their "must" (caveman trial, 2026-12-17).
-   - When you do shorten a line that stays, keep the verb that carries the instruction: "Do X", "Run Y" and "Never Z" stay orders. A fragment is fine; a verbless noun phrase is not (from caveman).
+   - Move, don't reword. In a 2026-12-17 trial on a 17 KB CLAUDE.md, agents following a reword-in-place compression skill cut 15–21%. Agents without it, which moved area rules out verbatim into area docs or path-scoped `.claude/rules/` files behind a "read before touching X" pointer, cut 33–44%. Rewording also drops words that carry a rule, such as "must" and qualifiers. `.claude/rules/` files load by themselves when a matching path is touched.
+   - When you do shorten a line that stays, keep the verb that carries the instruction: "Do X", "Run Y" and "Never Z" stay orders. A fragment is fine; a verbless noun phrase is not (adapted from caveman).
    - Link the new doc from the repo's docs index if there is one.
    - Prove the move: `git show main:CLAUDE.md | sed -n 'A,Bp'` against the new file with `diff --strip-trailing-cr` (Windows CRLF makes plain `diff` flag every line).
 

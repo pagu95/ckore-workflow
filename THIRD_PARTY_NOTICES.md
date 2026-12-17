@@ -9,7 +9,7 @@ Parts of this repo are adapted from the projects below, all MIT-licensed except 
 - **gstack** by Garry Tan, https://github.com/garrytan/gstack: the quiet-regression checks in `ckore-review`, adapted from its pre-landing review checklist.
 - **andrej-karpathy-skills** by multica-ai, https://github.com/multica-ai/andrej-karpathy-skills: the "surgical changes" rule in `ckore-tdd`, reworded. Its plugin manifest declares MIT; the repo ships no licence text, so none is reproduced below.
 - **antialgorithm** by mankidev, https://github.com/mankidev/antialgorithm (commit 8e00a8e): the "name the default, then move off it" and "options differ in kind" rules in `ckore-design`, and rule 40 (invented detail) in `ckore-unslop`, reworded.
-- **caveman** by Julius Brussee, https://github.com/juliusbrussee/caveman (commit c5fea1e), Apache-2.0: four sentences, each reworded and modified, and marked "(from caveman)". They are the negation-and-number bullet in `ckore-unslop` rule 39, the keep-the-verb bullet in `ckore-context-trim` step 4, the read-ranges and absence-claim checks in `ckore-explain`, and the empty-report check in `ckore-review` step 4.
+- **caveman** by Julius Brussee, https://github.com/juliusbrussee/caveman (commit c5fea1e), Apache-2.0: five sentences, each reworded and modified, and marked "(adapted from caveman)". They are the negation-and-number bullet in `ckore-unslop` rule 39, the keep-the-verb bullet in `ckore-context-trim` step 4, the read-ranges and absence-claim checks in `ckore-explain`, and the empty-report check in `ckore-review` step 4.
 
 ## pstack
 

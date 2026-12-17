@@ -7,7 +7,7 @@ allowed-tools: Bash(git branch --show-current) Bash(git symbolic-ref --short ref
 
 # Review
 
-Built on Matt Pocock's two-axis `code-review`, with parts of superpowers `requesting-code-review`, `receiving-code-review` and `verification-before-completion`, the built-in `security-review`, pstack's principles, one rule from DietrichGebert's ponytail and the quiet-regression checks from Garry Tan's gstack. The front-end craft checks and the UI audit (step 6) come from a trial of pbakaus's impeccable, rewritten here. It has a fixed budget: **two subagents, one pass, a short report**. Don't spawn more agents, and don't re-run the review unless code changed since the last one.
+Built on Matt Pocock's two-axis `code-review`, with parts of superpowers `requesting-code-review`, `receiving-code-review` and `verification-before-completion`, the built-in `security-review`, pstack's principles, one rule from DietrichGebert's ponytail, one check from Julius Brussee's caveman and the quiet-regression checks from Garry Tan's gstack. The front-end craft checks and the UI audit (step 6) come from a trial of pbakaus's impeccable, rewritten here. It has a fixed budget: **two subagents, one pass, a short report**. Don't spawn more agents, and don't re-run the review unless code changed since the last one.
 
 **Profile.** Read the active profile in `~/.claude/profiles/`. Its sections "Branches and commits" and "Data store risks" fill in the specifics below. If no profile matches, use the project's CLAUDE.md.
 
@@ -92,7 +92,7 @@ It quotes the spec line for each. It also flags, in a separate line, any place t
 
 ## 4. Verify, then report in chat (≤250 words total)
 
-A subagent's report is a claim. Open each `file:line` it cites and confirm it before it goes into your report. Drop any finding you can't confirm. An empty report is a claim too: before you write "no findings" on a non-trivial diff, check one thing it rests on with a targeted read or grep (from caveman).
+A subagent's report is a claim. Open each `file:line` it cites and confirm it before it goes into your report. Drop any finding you can't confirm. "No findings" is a claim too: before you report zero findings on either axis for a non-trivial diff, check one thing that answer rests on with a targeted read or grep (adapted from caveman).
 
 ```
 ## Standards — N findings (worst: …)
