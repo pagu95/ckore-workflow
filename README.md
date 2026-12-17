@@ -101,6 +101,7 @@ Costs and counts in the skills, `CLAUDE.md` and the hooks README were measured o
 ```bash
 python -I -m unittest discover tests   # skill names, installer, Modern Web Guidance wiring, project-name parsing, leak check, worktree sweep
 python -I -m unittest discover hooks
+python -I -m unittest discover -s skills/ckore-handoff -p "test_*.py"   # transcript extract for /ckore-handoff --from
 node --test skills/ckore-night-council/test_batch.mjs   # the night council's batch runner
 ```
 
