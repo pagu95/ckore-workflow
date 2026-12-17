@@ -92,7 +92,7 @@ It quotes the spec line for each. It also flags, in a separate line, any place t
 
 ## 4. Verify, then report in chat (≤250 words total)
 
-A subagent's report is a claim. Open each `file:line` it cites and confirm it before it goes into your report. Drop any finding you can't confirm.
+A subagent's report is a claim. Open each `file:line` it cites and confirm it before it goes into your report. Drop any finding you can't confirm. An empty report is a claim too: before you write "no findings" on a non-trivial diff, check one thing it rests on with a targeted read or grep (from caveman).
 
 ```
 ## Standards — N findings (worst: …)

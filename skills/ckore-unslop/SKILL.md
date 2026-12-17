@@ -24,6 +24,7 @@ Built on poteto's `unslop`, with pstack's `technical-writing` and the PR templat
     - Don't use "this" or "which" to point at a whole clause; repeat the noun.
     - Never write "simply", "easy" or "quickly" in a procedure.
     - Keep "only" and "not" next to the word they change.
+    - Cutting words never cuts a negation or a limit ("not", "never", "no", "only", "except"), a "must", or a number or unit (from caveman).
 
 ## Patterns to detect and fix
 
