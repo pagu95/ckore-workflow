@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Print a session's conversation from its transcript, small enough to write a handoff from.
 
-    python -I extract.py <transcript.jsonl | session-id>
+    python -I extract.py <transcript.jsonl | session-id> [output file]
+
+With an output file it writes UTF-8 there; prefer that to a shell redirect, which Windows
+PowerShell 5.1 re-encodes in the console code page.
 
 Used by `/ckore-handoff --from` in a new session, so an idle session's expired cache is never
 re-written (L7). Keeps user and assistant text, one line per tool call (name and its
@@ -61,7 +64,7 @@ def lines_of(d):
 
 
 def main(argv):
-    if len(argv) != 2:
+    if len(argv) not in (2, 3):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     path = resolve(argv[1])
@@ -91,9 +94,15 @@ def main(argv):
                 body.extend(parts)
             else:
                 body.append(f"\n## {who}\n" + "\n".join(parts))
-    print(f"# Transcript {os.path.basename(path)}\n"
-          f"cwd: {cwd}  branch (last seen): {branch}\nfrom {first} to {last}")
-    print("\n".join(body))
+    text = (f"# Transcript {os.path.basename(path)}\n"
+            f"cwd: {cwd}  branch (last seen): {branch}\nfrom {first} to {last}\n"
+            + "\n".join(body) + "\n")
+    if len(argv) == 3:
+        os.makedirs(os.path.dirname(os.path.abspath(argv[2])), exist_ok=True)
+        with open(argv[2], "w", encoding="utf-8") as f:
+            f.write(text)
+    else:
+        sys.stdout.write(text)
     return 0
 
 

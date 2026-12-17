@@ -7,9 +7,9 @@ growing one past the handoff point (L8). The model can't see either; the transcr
   after such a gap is held once (L28: six warnings in one work-repo feature were all read past); sending it
   again goes through, so continuing stays one keystroke away.
 - Size: context crossed SIZE_CTX (then every SIZE_STEP more). Warns once per step.
-- A handoff passes silently while the cache is warm, and a `--from` handoff (run in a new
-  session from the old transcript) always does. A plain handoff in the idle session is held
-  like any prompt: it would pay the same rewrite.
+- A handoff passes silently while the cache is warm or the context is small, which covers a
+  `--from` handoff in a new session. In the idle big session any handoff is held like any
+  prompt, `--from` included: it would pay the same rewrite.
 
 Always exits 0. Prints nothing when there is nothing to say.
 """
@@ -118,7 +118,7 @@ def main():
     block = False
     prompt = event.get("prompt") or ""
     handoff = HANDOFF.match(prompt)
-    if handoff and ("--from" in prompt or idle <= IDLE_MIN or ctx <= IDLE_CTX):
+    if handoff and (idle <= IDLE_MIN or ctx <= IDLE_CTX):
         fired = "handoff"
     elif idle > IDLE_MIN and ctx > IDLE_CTX:
         cost = ctx / 1e6 * WRITE_PER_MTOK

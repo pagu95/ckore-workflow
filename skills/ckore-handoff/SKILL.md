@@ -60,7 +60,7 @@ Rules:
 
 You are a new session, and the work you are handing off happened in another one whose cache has expired.
 
-1. Run `python -I "$env:USERPROFILE\.claude\skills\ckore-handoff\extract.py" "<path or id>" > "<scratchpad>\transcript.md"`. It keeps the user's and assistant's text, one line per tool call and any compaction summaries, and drops tool output, thinking and reminders: a 4.4 MB transcript came to 49 KB (2026-12-17).
+1. Run `python -I "$env:USERPROFILE\.claude\skills\ckore-handoff\extract.py" "<path or id>" "<scratchpad>\transcript.md"`; it writes the file as UTF-8 (a `>` redirect in Windows PowerShell garbles non-ASCII text). It keeps the user's and assistant's text, one line per tool call and any compaction summaries, and drops tool output, thinking and reminders: a 4.4 MB transcript came to 49 KB (2026-12-17).
 2. Read it here when it is under ~150 KB. Over that, give the file to a **Sonnet subagent** that returns only the handoff fields from §2; the raw text stays in the subagent.
 3. Check the claims it makes against live state before writing them as verified: the repo, branch and worktree from its header, `git status -sb`, `git log --oneline -5`, and any PR it names. The transcript says what was run, not what is true now.
 4. Write the file as in §2, and add `Source: <transcript path>` under the title.

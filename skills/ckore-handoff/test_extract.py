@@ -33,10 +33,20 @@ class Extract(unittest.TestCase):
                 f.write((r if isinstance(r, str) else json.dumps(r)) + "\n")
         return path
 
-    def run_it(self, arg):
-        p = subprocess.run([sys.executable, "-I", SCRIPT, arg], capture_output=True, text=True,
+    def run_it(self, *args):
+        p = subprocess.run([sys.executable, "-I", SCRIPT, *args], capture_output=True, text=True,
                            encoding="utf-8", env=self.env)
         return p.returncode, p.stdout, p.stderr
+
+    def test_writes_utf8_to_an_output_file(self):
+        out_path = os.path.join(self.dir, "out", "transcript.md")
+        text = "Βιβλίο café " + "y" * 5_000
+        code, out, _ = self.run_it(self.write([rec("user", text)]), out_path)
+        self.assertEqual((code, out), (0, ""))
+        with open(out_path, encoding="utf-8") as f:
+            written = f.read()
+        self.assertIn("Βιβλίο café", written)
+        self.assertIn("…[", written)
 
     def test_keeps_the_conversation_and_drops_tool_output_and_thinking(self):
         path = self.write([

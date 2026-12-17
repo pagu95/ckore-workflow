@@ -93,13 +93,13 @@ class ContextGuard(unittest.TestCase):
         self.assertNotIn("decision", json.loads(second))
         self.assertEqual([r["fired"] for r in self.runs()], ["idle-block", "idle"])
 
-    def test_handoff_from_a_transcript_passes_even_when_idle(self):
-        for i, prompt in enumerate(["/ckore-handoff --from C:/x/t.jsonl",
-                                    "<command-name>/ckore-handoff</command-name>\n"
-                                    "<command-args>--from abc-123</command-args>"]):
-            ev = dict(self.event(400_000, 90, session=f"f{i}"), prompt=prompt)
-            self.assertEqual(self.run_hook(ev), (0, ""), prompt)
-        self.assertEqual([r["fired"] for r in self.runs()], ["handoff"] * 2)
+    def test_handoff_from_pasted_back_into_the_idle_session_is_held(self):
+        ev = dict(self.event(400_000, 90), prompt="/ckore-handoff --from C:/x/t.jsonl")
+        self.assertEqual(json.loads(self.run_hook(ev)[1])["decision"], "block")
+
+    def test_handoff_from_in_a_new_session_passes(self):
+        ev = dict(self.event(120_000, 1), prompt="/ckore-handoff --from C:/x/t.jsonl")
+        self.assertEqual(self.run_hook(ev), (0, ""))
 
     def test_prompt_only_mentioning_handoff_is_still_held(self):
         ev = dict(self.event(300_000, 90), prompt="why did the handoff fail?")
