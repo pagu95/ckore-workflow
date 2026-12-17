@@ -16,7 +16,7 @@ Privacy: screenshots that you or the checker read are sent to Anthropic. Recordi
 
 Paths: the skill is at `%USERPROFILE%\.claude\skills\ckore-prove`, the runner at `%USERPROFILE%\.claude\proofs\.runner`, sign-in files at `%USERPROFILE%\.claude\proofs\.auth\<target>.json`, and each proof at `%USERPROFILE%\.claude\proofs\<ticket>-<YYYY-MM-DD>\`.
 
-**Feature map.** The app's user-facing features, kept so scenarios and specs aren't redrafted every run. It lives at the profile's `Feature map: <path>`, else `%USERPROFILE%\.claude\proofs\.map\<app>\`. It goes into a repo only when the profile names a repo path. The folder holds `README.md` (one line per feature: name, how a user reaches it), one `<feature>.md` per feature and `drivers\<feature>.spec.ts`. A feature file has these sections:
+**Feature map.** The app's user-facing features, kept so scenarios and specs aren't redrafted every run. It lives at the profile's `Feature map: <path>`, else `%USERPROFILE%\.claude\proofs\.map\<app>\`. It goes into a repo only when the profile names a repo path. The folder holds `README.md` (one line per feature: name, how a user reaches it), one `<feature>.md` per feature and `drivers\<feature>.spec.ts`. A driver holds one `test()` per kept scenario, titled with the scenario's Given line. A feature file has these sections:
 
 ```
 # <Feature name>
@@ -50,7 +50,7 @@ Pick the target from the profile's `## Acceptance proof`; ask if there are sever
 
 Write one spec per scenario into `<proof dir>\specs`. Import `test`, `expect`, `step`, `proofName`, `recordCreated` and `measure` from `'proof-kit'`. Specs live outside the runner, so before running write `<proof dir>\tsconfig.json` with `{"compilerOptions": {"baseUrl": ".", "paths": {"proof-kit": ["<runner dir>/proof-kit.ts"]}}}` (forward slashes in the path).
 
-- A scenario from a mapped feature that has a driver starts from a copy of the driver in `specs\`. Read the feature's `How to get to it` and `Gotchas`, then edit only the steps the change alters. Write the rest from scratch.
+- A scenario from a mapped feature with a driver starts from that scenario's `test()`, copied from the driver into its spec. Read the feature's `How to get to it` and `Gotchas`, then edit only the steps the change alters. Write scenarios that have no kept test from scratch.
 - One `step("Given/When/Then line", async () => { ... })` per line of the scenario, worded as in the scenario. The kit takes a screenshot titled `screenshot: <title>` after each step.
 - For a Then line about a computed value (padding, size, count) call `await measure(label, value)` inside the step: a screenshot can't show it.
 - The screenshot is of the viewport where the step leaves the page: scroll the thing being proven into view. Use `step(title, fn, { fullPage: true })` only when the whole page is the point.
@@ -89,7 +89,8 @@ List what `recordCreated` logged. If the profile names a cleanup step, offer it.
 Only when the verdict is **Proven**. After Not proven or Not checked, the map stays as it was. If the map folder doesn't exist yet, ask once ("Keep these as the start of a feature map for <app>?") and create it only on yes. For each feature the run proved:
 
 - Add or update its `<feature>.md` and its line in `README.md`. Merge its scenarios with the ones already there and keep both. Set `Code` to globs that cover the changed files for this feature, not the whole repo.
-- Copy its passing spec to `drivers\<feature>.spec.ts`. A driver that needed a spec fix in step 5 (stale selector, timing) gets saved again. Add the cause to `Gotchas` in one line.
+- Put each proven scenario's `test()` into `drivers\<feature>.spec.ts`. Replace a test with the same title and keep the others. A test that needed a spec fix in step 5 (stale selector, timing) is saved in its fixed form, and the cause goes into `Gotchas` in one line.
+- A kept scenario the user dropped in step 1 because the change made it obsolete is removed, both its lines and its test.
 - Name test data with `proofName` only. A driver holds no URLs with tenant ids, tokens or cookies. The target comes from `PROOF_BASE_URL`.
 
 Say in one line what changed in the map.

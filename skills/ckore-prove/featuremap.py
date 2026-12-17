@@ -82,13 +82,22 @@ def touches(feature, paths):
     return any(p.match(norm(path)) for p in pats for path in paths)
 
 
+class GitError(Exception):
+    pass
+
+
 def changed_since(ref):
+    """Repo-root paths changed since the merge base with ref: committed, staged, unstaged and untracked."""
     def git(*args):
-        return subprocess.run(["git", *args], capture_output=True, text=True, check=True,
-                              stdin=subprocess.DEVNULL).stdout
-    base = git("merge-base", ref, "HEAD").strip()
-    names = git("diff", "--name-only", base) + git("ls-files", "--others", "--exclude-standard")
-    return [n for n in names.splitlines() if n.strip()]
+        res = subprocess.run(["git", *args], capture_output=True, stdin=subprocess.DEVNULL)
+        if res.returncode:
+            raise GitError(f"git {' '.join(args)}: {res.stderr.decode('utf-8', 'replace').strip()}")
+        return res.stdout.decode("utf-8", "replace")
+    top = git("rev-parse", "--show-toplevel").strip()
+    base = git("-C", top, "merge-base", ref, "HEAD").strip()
+    names = git("-C", top, "diff", "-z", "--name-only", base)
+    names += git("-C", top, "ls-files", "-z", "--others", "--exclude-standard")
+    return [n for n in names.split("\0") if n]
 
 
 def features(map_dir):
@@ -114,10 +123,19 @@ def main(argv):
         print(__doc__.strip())
         return 0
     map_dir, rest, paths = argv[0], argv[1:], []
+    if not os.path.isdir(map_dir):
+        return 0
     while rest:
         arg = rest.pop(0)
         if arg == "--base":
-            paths += changed_since(rest.pop(0))
+            if not rest:
+                print("featuremap: --base needs a ref, e.g. --base origin/main", file=sys.stderr)
+                return 2
+            try:
+                paths += changed_since(rest.pop(0))
+            except GitError as err:
+                print(f"featuremap: {err}", file=sys.stderr)
+                return 2
         else:
             paths.append(arg)
     filtering = len(argv) > 1

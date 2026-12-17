@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "skills", "ckore-prove"))
@@ -121,9 +121,16 @@ class FeatureMap(unittest.TestCase):
         code, out = run(os.path.join(self.root, "nope"), "src/a.ts")
         self.assertEqual((code, out), (0, ""))
 
-    def test_base_reads_the_branch_diff(self):
+    def test_missing_map_skips_git_even_with_a_bad_base(self):
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, REPO)
+        code, out = run(os.path.join(self.root, "nope"), "--base", "nosuchref")
+        self.assertEqual((code, out), (0, ""))
+
+    def repo(self):
         repo = os.path.join(self.root, "repo")
         os.makedirs(os.path.join(repo, "src", "app", "checkout"))
+        os.makedirs(os.path.join(repo, "src", "app", "admin", "menu"))
 
         def git(*args):
             subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
@@ -136,16 +143,54 @@ class FeatureMap(unittest.TestCase):
         git("add", ".")
         git("commit", "-q", "-m", "base")
         git("checkout", "-q", "-b", "work")
-        with open(os.path.join(repo, "src", "app", "checkout", "pay.ts"), "w") as f:
+        old = os.getcwd()
+        self.addCleanup(os.chdir, old)
+        return repo, git
+
+    def touch(self, *parts):
+        with open(os.path.join(*parts), "w", encoding="utf-8") as f:
             f.write("x\n")
+
+    def test_base_reads_the_branch_diff(self):
+        repo, git = self.repo()
+        self.touch(repo, "src", "app", "checkout", "pay.ts")
         git("add", ".")
         git("commit", "-q", "-m", "work")
-        old = os.getcwd()
         os.chdir(repo)
-        self.addCleanup(os.chdir, old)
         _, out = run(self.map, "--base", "main")
         self.assertIn("Checkout", out)
         self.assertNotIn("Admin menu editor", out)
+
+    def test_base_sees_untracked_and_odd_names_from_a_subfolder(self):
+        repo, _ = self.repo()
+        self.touch(repo, "src", "app", "admin", "menu", "café.ts")
+        os.chdir(os.path.join(repo, "src"))
+        _, out = run(self.map, "--base", "main")
+        self.assertIn("Admin menu editor", out)
+
+    def test_base_sees_uncommitted_edits(self):
+        repo, git = self.repo()
+        self.touch(repo, "src", "app", "checkout", "pay.ts")
+        git("add", ".")
+        os.chdir(repo)
+        _, out = run(self.map, "--base", "main")
+        self.assertIn("Checkout", out)
+
+    def test_bad_base_says_what_git_said(self):
+        repo, _ = self.repo()
+        os.chdir(repo)
+        err = io.StringIO()
+        with redirect_stderr(err):
+            code, _ = run(self.map, "--base", "nosuchref")
+        self.assertEqual(code, 2)
+        self.assertIn("nosuchref", err.getvalue())
+
+    def test_base_without_ref_is_a_usage_error(self):
+        err = io.StringIO()
+        with redirect_stderr(err):
+            code, _ = run(self.map, "--base")
+        self.assertEqual(code, 2)
+        self.assertIn("--base", err.getvalue())
 
 
 if __name__ == "__main__":
