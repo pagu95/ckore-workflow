@@ -7,7 +7,9 @@ growing one past the handoff point (L8). The model can't see either; the transcr
   after such a gap is held once (L28: six warnings in one work-repo feature were all read past); sending it
   again goes through, so continuing stays one keystroke away.
 - Size: context crossed SIZE_CTX (then every SIZE_STEP more). Warns once per step.
-- A prompt that runs the handoff command is what both messages ask for, so it passes silently.
+- A handoff passes silently while the cache is warm, and a `--from` handoff (run in a new
+  session from the old transcript) always does. A plain handoff in the idle session is held
+  like any prompt: it would pay the same rewrite.
 
 Always exits 0. Prints nothing when there is nothing to say.
 """
@@ -114,15 +116,19 @@ def main():
     idle = (datetime.datetime.now(datetime.timezone.utc) - when).total_seconds() / 60
     msg = fired = None
     block = False
-    if HANDOFF.match(event.get("prompt") or ""):
+    prompt = event.get("prompt") or ""
+    handoff = HANDOFF.match(prompt)
+    if handoff and ("--from" in prompt or idle <= IDLE_MIN or ctx <= IDLE_CTX):
         fired = "handoff"
     elif idle > IDLE_MIN and ctx > IDLE_CTX:
         cost = ctx / 1e6 * WRITE_PER_MTOK
         block = not idle_seen(session, when)
         fired = "idle-block" if block else "idle"
+        what = "a handoff here" if handoff else "this prompt"
         msg = (f"Idle {idle / 60:.1f}h with a {ctx // 1000}k-token context: the cache has expired, so "
-               f"this prompt re-writes it (~${cost:.2f}). Cheaper: /ckore-handoff, then /ckore-resume in a new "
-               f"session (starts near 100k). Measured: idle rewrites were ~12% of spend (L7).")
+               f"{what} re-writes it (~${cost:.2f}). Cheaper: open a new session and run "
+               f"/ckore-handoff --from {path} (reads this transcript without re-caching it, then "
+               f"carries on there). Measured: idle rewrites were ~12% of spend (L7).")
         if block:
             msg += " Held once (L28): send the prompt again to continue here anyway."
     elif ctx > SIZE_CTX:

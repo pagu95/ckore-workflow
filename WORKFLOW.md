@@ -67,7 +67,8 @@ Done when: a test that fails today passes, and the PR touches only the files the
 | More than a few hours of work | The plan step inside `ckore-design` (`ckore-design/PLAN.md`), then the size gate |
 | Small feature | Implement inline in the same session with `ckore-tdd` |
 | Big feature (the size gate said so) | New Opus session: `/ckore-build <handoff>` |
-| Phase boundary, the context is past ~250k tokens, or you're back after more than an hour | `/ckore-handoff`, then `/ckore-resume` in a new session |
+| Phase boundary, or the context is past ~250k tokens | `/ckore-handoff`, then `/ckore-resume` in a new session |
+| Back after more than an hour to a big session | New session: `/ckore-handoff --from <old transcript>` (the context guard prints it), then carry on there |
 | Diff touches data, statuses, payloads or libs others read | `/ckore-blast-radius` |
 | Before the PR | `ckore-review`; optionally `ckore-prove` ("prove it": Playwright screenshots, trace, video, `proof.html`, `pr-proof.md`; ~60-150k tokens) |
 | PR body, commit, proposal, CLAUDE.md text | `ckore-unslop` |

@@ -71,12 +71,35 @@ class ContextGuard(unittest.TestCase):
         _, out = self.run_hook(self.event(300_000, 95))
         self.assertEqual(json.loads(out)["decision"], "block")
 
-    def test_handoff_prompt_passes_the_idle_hold_and_size_warning(self):
+    def test_idle_message_sends_the_handoff_to_a_new_session_with_this_transcript(self):
+        ev = self.event(300_000, 90)
+        reason = json.loads(self.run_hook(ev)[1])["reason"]
+        self.assertIn("new session", reason)
+        self.assertIn("/ckore-handoff --from " + ev["transcript_path"], reason)
+
+    def test_warm_handoff_passes_the_size_warning(self):
         for i, prompt in enumerate(["/ckore-handoff", "  /handoff then stop",
                                     "<command-name>/ckore-handoff</command-name>"]):
-            ev = dict(self.event(400_000, 90, session=f"h{i}"), prompt=prompt)
+            ev = dict(self.event(400_000, 1, session=f"h{i}"), prompt=prompt)
             self.assertEqual(self.run_hook(ev), (0, ""), prompt)
         self.assertEqual([r["fired"] for r in self.runs()], ["handoff"] * 3)
+
+    def test_cold_handoff_in_the_idle_session_is_held_once(self):
+        ev = dict(self.event(400_000, 90), prompt="<command-name>/ckore-handoff</command-name>")
+        _, first = self.run_hook(ev)
+        _, second = self.run_hook(ev)
+        self.assertEqual(json.loads(first)["decision"], "block")
+        self.assertIn("--from", json.loads(first)["reason"])
+        self.assertNotIn("decision", json.loads(second))
+        self.assertEqual([r["fired"] for r in self.runs()], ["idle-block", "idle"])
+
+    def test_handoff_from_a_transcript_passes_even_when_idle(self):
+        for i, prompt in enumerate(["/ckore-handoff --from C:/x/t.jsonl",
+                                    "<command-name>/ckore-handoff</command-name>\n"
+                                    "<command-args>--from abc-123</command-args>"]):
+            ev = dict(self.event(400_000, 90, session=f"f{i}"), prompt=prompt)
+            self.assertEqual(self.run_hook(ev), (0, ""), prompt)
+        self.assertEqual([r["fired"] for r in self.runs()], ["handoff"] * 2)
 
     def test_prompt_only_mentioning_handoff_is_still_held(self):
         ev = dict(self.event(300_000, 90), prompt="why did the handoff fail?")
