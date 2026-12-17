@@ -6,7 +6,7 @@ argument-hint: "the question"
 
 # Explain
 
-Built on poteto's `how`, `why`, `teach` and Investigation playbook, and Matt Pocock's `research`. Answer at the level of a senior engineer onboarding onto the area: enough for a working mental model, not annotated source. The output is an answer with evidence. If the question turns into "so let's change it", stop and hand over to `ckore-design` or `ckore-diagnose`.
+Built on poteto's `how`, `why`, `teach` and Investigation playbook, and Matt Pocock's `research`, with two checks from Julius Brussee's caveman. Answer at the level of a senior engineer onboarding onto the area: enough for a working mental model, not annotated source. The output is an answer with evidence. If the question turns into "so let's change it", stop and hand over to `ckore-design` or `ckore-diagnose`.
 
 **Profile.** Read the active profile in `~/.claude/profiles/`. "Repos and readers" says where the code continues outside this repo, and "Project skills" may name a knowledge-base skill to check first.
 
@@ -15,7 +15,7 @@ Built on poteto's `how`, `why`, `teach` and Investigation playbook, and Matt Poc
 State your reading of the question in one line, then pick the path. When in doubt, take the simple one.
 
 - **Simple** (one module, one function, one narrow question): answer it yourself. Grep for the symbol first, then read by line range.
-- **Wide** (a subsystem across many files, repos or services): split it into 2 or 3 angles and send each to an **Explore subagent** (`model: sonnet`), all in one message. Each returns findings with `file:line`, ≤200 words, no file dumps. Add to every brief: "Issue independent reads/greps together in one message; serialise only when a call needs the previous result."
+- **Wide** (a subsystem across many files, repos or services): split it into 2 or 3 angles and send each to an **Explore subagent** (`model: sonnet`), all in one message. Each returns findings with `file:line`, ≤200 words, no file dumps. Add to every brief: "Issue independent reads/greps together in one message; serialise only when a call needs the previous result. Cite only line ranges you actually read; never estimate a range or cite one past the end of a file." Before you repeat a subagent's "not found" or "no callers", confirm it with one targeted grep (both adapted from caveman).
 
 ## 2. "Why" questions: read the history
 

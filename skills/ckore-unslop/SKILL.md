@@ -5,7 +5,7 @@ description: 'Cut AI tells and padding from anything a human will read: PR descr
 
 # Unslop
 
-Built on poteto's `unslop`, with pstack's `technical-writing` and the PR template from Matt Pocock's `pr`, and one rule from mankidev's antialgorithm. Edit the text so it reads like a busy colleague wrote it: answer first, short, and concrete. Keep the meaning and the tone. Rule numbers are stable ids, so a removed rule leaves a gap.
+Built on poteto's `unslop`, with pstack's `technical-writing` and the PR template from Matt Pocock's `pr`, one rule from mankidev's antialgorithm, and one from Julius Brussee's caveman. Edit the text so it reads like a busy colleague wrote it: answer first, short, and concrete. Keep the meaning and the tone. Rule numbers are stable ids, so a removed rule leaves a gap.
 
 ## Workflow rules (check these first)
 
@@ -24,6 +24,7 @@ Built on poteto's `unslop`, with pstack's `technical-writing` and the PR templat
     - Don't use "this" or "which" to point at a whole clause; repeat the noun.
     - Never write "simply", "easy" or "quickly" in a procedure.
     - Keep "only" and "not" next to the word they change.
+    - Cutting words never cuts a negation or a limit ("not", "never", "no", "only", "except"), or a number or unit (adapted from caveman). Nor a "must": without it an instruction reads as a description.
 
 ## Patterns to detect and fix
 
