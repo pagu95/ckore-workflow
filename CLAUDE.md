@@ -23,6 +23,10 @@ For a simple settings change (a permission rule, an env var), edit the settings 
 
 Fetch tickets and docs once and work from notes; send bulk exploration whose raw output isn't needed later
 to a subagent that returns conclusions. Context size is the lever that works: hand off at ~250k (2026-11-05).
+Spawn any subagent that has no type of its own as `helper` (shell, file, search and web fetch tools only;
+14.9k first call in a CLI test), not `general-purpose` (64.7k median in the app, carrying every app and connector
+tool; 562 of them in 30 days to 2026-12-18). Use `general-purpose` only when the work needs a browser, a connector,
+another app tool or a plugin skill, or must spawn agents itself.
 
 # Child sessions
 

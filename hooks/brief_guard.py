@@ -6,7 +6,7 @@ none of 76 agents in one overnight run carried it, and Hats and Gloves read CLAU
 Blocks (exit 2) an Agent call whose description starts with Lead, Hat, Glove, Scout, Tester, Hand or Leg
 when the prompt lacks "Don't re-read CLAUDE.md".
 
-Also blocks (L30) a general-purpose Agent call (or one with no subagent_type) that sets no `model`:
+Also blocks (L30) a general-purpose or helper Agent call (or one with no subagent_type) that sets no `model`:
 it silently inherits the main thread's Opus, which ran mechanical checklists and replays at about
 twice the Sonnet price. Typed agents (Explore, prod-investigator) carry their own model and pass.
 Anything else, including bad input, exits 0. Each Agent call it evaluates is logged to
@@ -33,9 +33,9 @@ def main():
         return 0
     inp = data.get("tool_input") or {}
     desc, prompt = inp.get("description") or "", inp.get("prompt") or ""
-    if inp.get("subagent_type") in (None, "", "general-purpose") and not inp.get("model"):
+    if inp.get("subagent_type") in (None, "", "general-purpose", "helper") and not inp.get("model"):
         log_run("brief-guard", "block-model", data)
-        print("Blocked a general-purpose agent with no `model`: it would inherit Opus (L30). Set "
+        print("Blocked a general-purpose or helper agent with no `model`: it would inherit Opus (L30). Set "
               "model: \"sonnet\" for lookups, checklists, replays and mechanical edits, or "
               "model: \"opus\" when the agent must judge (review, design, diagnosis).",
               file=sys.stderr)

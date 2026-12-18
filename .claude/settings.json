@@ -1,0 +1,6 @@
+{
+  "enabledPlugins": {
+    "vercel-plugin@vercel": false,
+    "modern-web-guidance@claude-plugins-official": false
+  }
+}

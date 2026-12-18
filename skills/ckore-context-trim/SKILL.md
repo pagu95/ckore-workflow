@@ -18,7 +18,7 @@ python -I "$A" usage [repo]           # real tool_use calls per skill/agent/MCP 
 
 ## 1. Measure
 
-Run `startup` on the repo. `start` is the first call's input (the true size); `attachments` are the parts you can trace; `floor` is the app prompt and full tool schemas (~55k on 2026-11-02), which nothing here changes. Compare the newest session with older ones: a drop you didn't make is usually an account-wide toggle made from another repo.
+Run `startup` on the repo. `start` is the first call's input (the true size); `attachments` are the parts you can trace; `floor` is the app prompt and full tool schemas (~59k in the desktop app on 2026-12-18; figures from before that date read ~10k low, because the script counted the deferred tool names and connector instructions twice), which nothing here changes. Compare the newest session with older ones: a drop you didn't make is usually an account-wide toggle made from another repo.
 
 | attachment | what it is | lever |
 |---|---|---|
