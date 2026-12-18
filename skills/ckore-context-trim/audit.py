@@ -35,6 +35,17 @@ def records(f):
                 continue
 
 
+# Transcripts keep some attachments twice (names and rendered lines, blocks and raw instructions);
+# size only the field the model reads, or those count double.
+MODEL_FIELD = {'deferred_tools_delta': 'addedLines', 'mcp_instructions_delta': 'addedBlocks', 'skill_listing': 'content'}
+
+
+def attachment_size(a):
+    field = MODEL_FIELD.get(a.get('type'))
+    part = a[field] if field in a else a
+    return len(json.dumps(part)) // 4  # ~4 chars per token
+
+
 def startup(repo, n):
     d = os.path.join(ROOT, repo_key(repo))
     # worktree sessions get their own folder: <repo>--claude-worktrees-<name>
@@ -48,7 +59,7 @@ def startup(repo, n):
             ts = ts or r.get('timestamp', '')[:10]
             if r.get('type') == 'attachment':
                 a = r.get('attachment') or {}
-                sizes[a.get('type', '?')] += len(json.dumps(a)) // 4  # ~4 chars per token
+                sizes[a.get('type', '?')] += attachment_size(a)
             u = (r.get('message') or {}).get('usage') if r.get('type') == 'assistant' else None
             if u:
                 total = u.get('input_tokens', 0) + u.get('cache_creation_input_tokens', 0) + u.get('cache_read_input_tokens', 0)

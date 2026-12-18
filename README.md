@@ -40,6 +40,9 @@ Every skill is named `ckore-<name>`, so none clashes with a Claude Code built-in
 - node, for `ckore-design`'s browser mockups and for Modern Web Guidance (`npx`)
 
 One plugin is used for frontend work: [Modern Web Guidance](#modern-web-guidance). The installer adds it.
+This repo's own `.claude/settings.json` turns it and the Vercel plugin off, for sessions in this repo only:
+neither plugin's skills were ever called here (`ckore-context-trim`, 2026-12-18), and together their listings
+cost ~2k tokens at every session start. The skills here call the guidance CLI through `npx`, so nothing depends on the plugin.
 
 ## Install
 
