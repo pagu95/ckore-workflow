@@ -30,9 +30,9 @@ These come from the folder this session started in. If the branch under review l
 - **Spec**: the ticket text or the agreed decisions from this conversation, the handoff file, or the ticket id in the branch or commits. If there's none, the Spec axis reports "no spec". If the spec or handoff has Scenarios (Acceptance proof: yes) and no folder matches `~/.claude/proofs/<ticket>-*`, remind the user once that `/ckore-prove` is available; never block on it.
 - **Standards**: the root `CLAUDE.md` and every area `CLAUDE.md` on a path the diff touches, including their gotchas sections, plus the profile's "Data store risks".
 
-## 3. Two subagents in parallel (one message, model: opus, effort: high)
+## 3. Two subagents in parallel (one message, subagent_type: helper, model: opus, effort: high)
 
-Pass `effort: "high"` on both agents. Effort is the control for depth; don't add "be thorough" wording to the prompts.
+Spawn both as `helper`: they only read, grep and run git, and `helper` starts ~45k lighter than general-purpose (2026-12-18). Fall back to general-purpose if `helper` isn't an available type (run `install.sh`). Pass `effort: "high"` on both agents. Effort is the control for depth; don't add "be thorough" wording to the prompts.
 
 Opus, because this is the last check before merge; one Opus pass per PR cost ~1–1.20 USD (2026-11-03, L11). Don't move either axis to Sonnet: in a 6-review trial a Sonnet shadow missed a logic or flow finding on both axes (L11). Start both descriptions with `[review-skill]` so `hooks/review_guard.py` lets them through. Fixes that come out of the review are mechanical: apply them inline or with a Sonnet agent. An overnight-council Hat (private overlay skills) that wrote or holds the spec does the Spec pass itself and spawns only the Standards agent (L21).
 
