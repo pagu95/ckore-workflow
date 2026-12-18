@@ -5,7 +5,7 @@ description: Turn a ticket, feature idea or UI change into agreed decisions and 
 
 # Design
 
-Merges Matt Pocock's `grilling` and superpowers `brainstorming` (its visual companion is vendored in `companion/`), with two rules for creative picks from mankidev's antialgorithm. The new-visual-world steps come from a trial of pbakaus's impeccable and the landing-page copy rules from a trial of imjahanzaib's shippage, both rewritten here. Aim for a shared understanding in as few words and turns as possible, so the user never has to ask "what is the question?".
+Merges Matt Pocock's `grilling` and superpowers `brainstorming` (its visual companion is vendored in `companion/`), with two rules for creative picks from mankidev's antialgorithm and lines from Matt Pocock's `triage`, `codebase-design` and `domain-modeling`. The new-visual-world steps come from a trial of pbakaus's impeccable and the landing-page copy rules from a trial of imjahanzaib's shippage, both rewritten here. Aim for a shared understanding in as few words and turns as possible, so the user never has to ask "what is the question?".
 
 **Gate:** no code, scaffolding or implementation skill until the user has approved the decisions (step 5). This applies to small changes too, but a small change gets a 3-line design.
 
@@ -15,6 +15,7 @@ The approval gate and the size gate (step 6) always apply. Steps 1–4 are the o
 
 - Read the CLAUDE.md files for the area. Send code questions to an Explore subagent (`model: sonnet`); before the design rests on its claim that something is the only path, grep for the others yourself (L32). Send prod-data questions to the active profile's prod data access (`~/.claude/profiles/`; ids plus a time window). If the profile's "Project skills" names a knowledge-base or "does this exist?" skill, run it first.
 - Finding facts is your job, never the user's. Before asking anything, check whether running something would answer it: a query, a test, or reading the code. If it would, run it and ask nothing. Ask the user only about intent and product choices.
+- **Already built, or already decided?** Search for the behaviour by its domain concept, not the request's wording, and say where you looked. If it exists, point to it. If an earlier decision settled it (a decisions file, a closed ticket, a spec), show that decision instead of re-arguing it, and ask whether anything has changed.
 - Unfamiliar area? Run `ckore-explain` first and use its Preserve / Change / Avoid lines as constraints.
 - A fork whose answer you could **observe** (which layout fits, whether a state model holds, whether it's fast enough) goes to `ckore-prototype`, not to a question round. Ask only taste and product calls.
 - **Frontend?** If the work builds UI, CSS or client JS, run `npx -y modern-web-guidance@latest search "<2–5 word capability>"` (no framework or app nouns), then `retrieve "<id>[,<id>]"`, before step 3, so the approaches use platform primitives (`<dialog>`, popover, container queries) and not hand-rolled ones. Browser policy: the profile's "Browser support", else Baseline Widely available. Not for SQL, API handlers, CI or config.
@@ -73,7 +74,7 @@ When the choice is creative (a product, feature or game name, not a code identif
 ## 4. Design (≤15 lines)
 
 Present the chosen approach once, not section by section. Cover only what applies:
-- **Units**: what each new or changed module does, how it's called and what it depends on. Each unit should end in a checkable state, built as a failing test first with the change on top.
+- **Units**: what each new or changed module does, how it's called and what it depends on. "How it's called" is the whole interface: the signature, but also its invariants, ordering constraints and error modes. Each unit should end in a checkable state, built as a failing test first with the change on top.
 - **Data**: collections, fields, statuses and payloads touched, and who else reads them (flag them for `ckore-blast-radius`)
 - **Failure**: errors, retries, idempotency, old documents without the new field
 - **Tests**: the seam each behaviour is tested at
@@ -86,9 +87,9 @@ For a reversible choice inside the approved scope, decide it yourself, state it 
 ## 5. Approve, write the spec, pick the next step
 
 1. Ask once: "Agreed?" If the user changes anything, update and ask again.
-2. Write the agreed design in the `ckore-handoff` format at `~/.claude/handoffs/<TICKET>-<YYYY-MM-DD>.md`. The decisions, rejected approaches, design and "done when" go there. This file is the spec, and it survives compaction. On "Acceptance proof: yes", the scenarios go in its `## Scenarios` section. Don't write or commit a spec into the repo unless the user asks. When the design came from a `ckore-map` map, each decision links its ticket.
+2. Write the agreed design in the `ckore-handoff` format at `~/.claude/handoffs/<TICKET>-<YYYY-MM-DD>.md`. The decisions, rejected approaches, design and "done when" go there. This file is the spec, and it survives compaction. On "Acceptance proof: yes", the scenarios go in its `## Scenarios` section. Don't write or commit a spec into the repo unless the user asks. When the design came from a `ckore-map` map, each decision links its ticket. A spec in the repo gets a `**Status:**` line; when the feature merges, set it to "Built in #<PR> — the code is the source of truth". Agents trust a dense spec over the code, so a status that still says "not yet implemented" misleads the next session. Keep the file where it is: other docs link to it, and the status line travels with it.
 3. The spec is ready when it has no TBDs, no contradictions, no requirement that reads two ways, and is small enough for one implementation plan.
-4. **Name pairs.** If the design calls something by a word the code doesn't use (e.g. the product says "store", the table is `shops`, the code says "tenant"), add a "done when" item: one line pairing the words in the touched area's `CLAUDE.md`, unless it's already there. If the area (the deepest folder holding the files that use the word) has no `CLAUDE.md`, create one with a `## Gotchas` heading and just that line under it, so `ckore-build` reads it. Don't fall back to the root file. Put the pair where the word is used, not in a glossary. A separate glossary file was rejected because a second definition drifts from the first (2026-11-05).
+4. **Name pairs.** If the design calls something by a word the code doesn't use (e.g. the product says "store", the table is `shops`, the code says "tenant"), add a "done when" item: one line pairing the words in the touched area's `CLAUDE.md`, unless it's already there. When several words are in use for one thing, pick one and list the rest after `_Avoid_:` on the same line. If the area (the deepest folder holding the files that use the word) has no `CLAUDE.md`, create one with a `## Gotchas` heading and just that line under it, so `ckore-build` reads it. Don't fall back to the root file. Put the pair where the word is used, not in a glossary. A separate glossary file was rejected because a second definition drifts from the first (2026-11-05).
 5. If the work is more than a few hours, write the plan by [PLAN.md](PLAN.md) (read it only then). Then run the size gate.
 
 ## 6. Size gate (always the last step)

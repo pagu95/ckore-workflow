@@ -1,6 +1,6 @@
 # Writing the plan
 
-Adapted from superpowers `writing-plans`. Read this only when the work is more than a few hours. The plan is for a worker that hasn't seen the codebase or this conversation. It writes good code once it knows the exact interface and the exact test. What it can't know is what you decided, so the plan records exactly that, and nothing more.
+Adapted from superpowers `writing-plans`, with the vertical-slice rule from Matt Pocock's `to-tickets`. Read this only when the work is more than a few hours. The plan is for a worker that hasn't seen the codebase or this conversation. It writes good code once it knows the exact interface and the exact test. What it can't know is what you decided, so the plan records exactly that, and nothing more.
 
 Save it next to the handoff: `~/.claude/handoffs/<TICKET>-<YYYY-MM-DD>-plan.md`, and put its path in the handoff's "Artifacts".
 
@@ -21,6 +21,8 @@ Before any tasks, list every file to create or change, with its one responsibili
 ## Tasks
 
 A task is the smallest unit that carries its own test cycle and could be rejected on its own. Setup, config and docs fold into the task that needs them.
+
+Split by behaviour, not by layer: each task is the thinnest path that works end to end through the layers it needs (API, client, UI, tests), and the build stays green after it. The file list above says what changes; the tasks say in what order the behaviour appears, so one file can show up in several tasks. In a 2026-12-18 trial of an earlier wording, 2 Sonnet plans without it were sliced by layer, and one left the typecheck red between tasks. Both plans with it made task 1 work end to end, but one crammed the whole feature into task 1, which is why the rule says "thinnest" and "green".
 
 ```
 ### Task N: <name>
@@ -45,5 +47,6 @@ A step is done when the worker can write exactly one reasonable thing from it. L
 3. **Names:** signatures and names in later tasks match the earlier tasks that define them.
 4. **Review focus:** each line has its test in the owning task.
 5. **Proportion:** if code blocks are most of the plan, replace bodies with signatures and assertions.
+6. **Slices:** task 1 works end to end and stays thin; no task touches only one layer unless the change has only one; the build is green after every task.
 
 Fix what you find inline, then go to the size gate. Don't ask the user to choose an execution method; the size gate decides.

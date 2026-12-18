@@ -53,6 +53,8 @@ A skill family with 0 calls in every repo is the strongest signal. One with call
    - Leave commands, architecture, protocol and conventions unless clearly bloated.
    - Move, don't reword. In a 2026-12-17 trial on a 17 KB CLAUDE.md, agents following a reword-in-place compression skill cut 15–21%. Agents without it, which moved area rules out verbatim into area docs or path-scoped `.claude/rules/` files behind a "read before touching X" pointer, cut 33–44%. Rewording also drops words that carry a rule, such as "must" and qualifiers. `.claude/rules/` files load by themselves when a matching path is touched.
    - When you do shorten a line that stays, keep the verb that carries the instruction: "Do X", "Run Y" and "Never Z" stay orders. A fragment is fine; a verbless noun phrase is not (adapted from caveman).
+   - Decide what moves by who needs it: keep inline what every task in the repo needs, and move behind a pointer what only some tasks reach (adapted from Matt Pocock's writing-for-agents).
+   - The pointer's wording decides when an agent follows it. A must-read doc behind a weakly worded pointer gets read on some runs and skipped on others. Name the trigger ("Before editing `api/`, read `api/CLAUDE.md`"); inline the material only if a sharp pointer still gets skipped (adapted from Matt Pocock's writing-for-agents).
    - Link the new doc from the repo's docs index if there is one.
    - Prove the move: `git show main:CLAUDE.md | sed -n 'A,Bp'` against the new file with `diff --strip-trailing-cr` (Windows CRLF makes plain `diff` flag every line).
 
