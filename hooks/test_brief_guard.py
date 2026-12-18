@@ -48,6 +48,11 @@ class BriefGuard(unittest.TestCase):
         self.assertEqual(run(bare("Pre-flip checklist", subagent_type="general-purpose")), 2)
         self.assertEqual(run(bare("Oracle headroom replay")), 2)
 
+    def test_helper_without_model_is_blocked(self):
+        # helper.md sets no model, so it inherits Opus the same way general-purpose does
+        self.assertEqual(run(bare("Sweep the hooks for stdin reads", subagent_type="helper")), 2)
+        self.assertEqual(run(bare("Sweep the hooks", subagent_type="helper", model="sonnet")), 0)
+
     def test_model_set_or_typed_agent_passes(self):
         self.assertEqual(run(bare("Senior review", subagent_type="general-purpose", model="opus")), 0)
         self.assertEqual(run(bare("Prod lookup", subagent_type="prod-investigator")), 0)
