@@ -3,7 +3,7 @@
 Parts of this repo are adapted from the projects below, all MIT-licensed except caveman (Apache-2.0). Their notices follow, for each project that ships one.
 
 - **pstack** by Lauren Tan (poteto), https://github.com/cursor/plugins/tree/main/pstack: the session-pickup, recall and ketchup playbooks behind `ckore-resume` and `ckore-handoff`, and principles used across the skills.
-- **skills** by Matt Pocock, https://github.com/mattpocock/skills: the two-axis code review behind `ckore-review` and the grill-style question rounds in `ckore-design`.
+- **skills** by Matt Pocock, https://github.com/mattpocock/skills: the two-axis code review behind `ckore-review` and the grill-style question rounds in `ckore-design`. From commit 61703f8, reworded: the vertical-slice rule in `ckore-design/PLAN.md` (`to-tickets`); the already-built check, the interface definition and the `_Avoid_:` line in `ckore-design` (`triage`, `codebase-design`, `domain-modeling`); the adapter rule in `ckore-refactor` (`codebase-design`); and two pointer rules in `ckore-context-trim` step 3 (`writing-for-agents`).
 - **superpowers** by Jesse Vincent, https://github.com/obra/superpowers: the visual companion vendored in `skills/ckore-design/companion/` (its licence is kept there as `LICENSE.superpowers`) and ideas from its review and verification skills.
 - **ponytail** by DietrichGebert, https://github.com/dietrichgebert/ponytail: three rules in `ckore-refactor` (split by job, grep before calling code unused, moved code keeps its checks) and one in `ckore-review` (state the assumed load).
 - **gstack** by Garry Tan, https://github.com/garrytan/gstack: the quiet-regression checks in `ckore-review`, adapted from its pre-landing review checklist.
