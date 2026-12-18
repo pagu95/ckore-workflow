@@ -27,7 +27,7 @@ Copy this file to `~/.claude/profiles/<name>.md` and fill in what applies. Leave
 <!-- task kinds that get an extra spec check in `ckore-build` -->
 
 ## Project skills
-<!-- repo skills the workflow hands off to: shared-lib changes, finishing a feature, context upkeep, knowledge base -->
+<!-- repo skills the workflow hands off to: shared-lib changes, finishing a feature (if the repo keeps specs, the finish step sets the spec's status to "Built in #<PR> — the code is the source of truth"), context upkeep, knowledge base -->
 
 ## Acceptance proof
 <!-- for `ckore-prove`. Targets: name, URL, start command or "deployed by the user" (the skill never deploys). Sign-in: the user signs in once with the runner's signin.mjs; saved to ~/.claude/proofs/.auth/<target>.json. Login path: the app's sign-in page path when it is on the app's own host (e.g. /admin/login), passed as PROOF_LOGIN_PATH, or "off-host". Cleanup: command for test data the specs create, or "none". Specs path: folder in the repo, or "none" (specs stay in the proof folder). Feature map: folder for the app's feature map and kept drivers, default ~/.claude/proofs/.map/<app>/; a repo folder only if the team should share it. `publish proof: yes|no` (yes = offer a private claude.ai page) -->

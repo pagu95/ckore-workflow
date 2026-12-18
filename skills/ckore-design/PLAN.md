@@ -22,7 +22,7 @@ Before any tasks, list every file to create or change, with its one responsibili
 
 A task is the smallest unit that carries its own test cycle and could be rejected on its own. Setup, config and docs fold into the task that needs them.
 
-Split by behaviour, not by layer: each task is the thinnest path that works end to end through the layers it needs (API, client, UI, tests), and the build stays green after it. The file list above says what changes; the tasks say in what order the behaviour appears, so one file can show up in several tasks. In a 2026-12-18 trial, Sonnet plans without this rule were sliced by layer, and one left the typecheck red between tasks; plans with it made task 1 work end to end.
+Split by behaviour, not by layer: each task is the thinnest path that works end to end through the layers it needs (API, client, UI, tests), and the build stays green after it. The file list above says what changes; the tasks say in what order the behaviour appears, so one file can show up in several tasks. In a 2026-12-18 trial of an earlier wording, 2 Sonnet plans without it were sliced by layer, and one left the typecheck red between tasks. Both plans with it made task 1 work end to end, but one crammed the whole feature into task 1, which is why the rule says "thinnest" and "green".
 
 ```
 ### Task N: <name>
