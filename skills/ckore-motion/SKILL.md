@@ -27,7 +27,7 @@ Platform-CSS motion that stays fast, accessible and one system per site. [catalo
    ```css
    .menu {
      opacity: 0; scale: 0.3 0.15; display: none;
-     transition: opacity .2s ease, scale .25s cubic-bezier(.2,.8,.2,1),
+     transition: opacity .2s ease, scale .25s cubic-bezier(.22,1,.36,1),
                  display .25s allow-discrete, overlay .25s allow-discrete;
    }
    .menu.open { display: block; opacity: 1; scale: 1; }
@@ -39,9 +39,19 @@ Platform-CSS motion that stays fast, accessible and one system per site. [catalo
    ```css
    @media (prefers-reduced-motion: reduce) { .menu { scale: 1; transition-property: opacity, display; } }
    ```
-5. **Durations and easing.** Small menus 180–250ms; full-screen overlays 350–600ms; staggered items 30–60ms apart. Close faster than open (260ms open, 160ms close). Ease-out (`cubic-bezier(.2,.8,.2,1)`) arriving, ease-in leaving.
+5. **Durations and easing.** Values are in "Defaults and don'ts" below; full-screen overlays 350–600ms. Close faster than open (e.g. 220ms open, 160ms close). Ease-out (the default curve below) arriving, `ease-in` leaving.
 6. **Behaviour every menu needs, animation or not:** a real `<button>` with `aria-expanded` and `aria-controls`; real `<a>` links with `aria-current` (`"page"`, or `"location"` for sections of one page); close on Escape (return focus to the trigger only if focus was inside the menu), on a tap outside, and after choosing a link. A modal panel is a `<dialog>` opened with `showModal()`, which gives focus trapping and Escape.
 7. **Browser policy.** Anything the feature depends on is Widely available. Animation may use Newly available features because losing it loses nothing. The popover API and same-document View Transitions are progressive enhancement only, never the only way the menu opens.
+
+### Defaults and don'ts
+
+For a site with no motion system yet. A site that already has one keeps its own (step 1). Adapted from unslop by Damir Sokolovsky (@heydamir), CC BY 4.0, https://github.com/heydamir/unslop.
+
+- **One ease-out curve** for everything that enters: `cubic-bezier(0.22, 1, 0.36, 1)`.
+- **Durations.** Hover, press, toggles 120–180ms. Menus, popovers, tooltips 160–220ms. Entrances, sheets, layout changes 300–500ms. Stagger 40–60ms between items, at most six.
+- **Press.** Scale down to 0.97–0.98. A hover is a quick colour or surface change, not `hover:scale` and not more than a few pixels of movement.
+- **Never `transition-all`.** Name the properties: `transition-colors`, `transition-[transform,opacity]` (Tailwind) or `transition-property: color, background-color, border-color, opacity, transform`. Large blurs are not animated either (width, height and offsets are rule 1).
+- **No looping motion on things that are not live:** `animate-pulse`, `animate-ping`, shimmer on headings, breathing glows, floating elements, parallax. No bouncy springs or overshoot on simple UI.
 
 ## 3. Gotchas found while building
 
@@ -68,9 +78,10 @@ Only when the diff animates something. Label these `ui-motion`, "possible" unles
 - `transform-origin` missing or not at the trigger (rule 3)
 - no reduced-motion rule, or one a global reset overrides (rule 4, gotchas)
 - a `transition` shorthand with neither `allow-discrete` on its `display` item nor a `transition-behavior: allow-discrete` line after it
-- close slower than open, or durations outside rule 5 without a reason
+- close slower than open, or durations outside rule 5 and these defaults without a reason
 - missing `aria-expanded`, Escape, outside-tap or focus return; menu card not right after its button
 - the menu unusable without `@starting-style`, popover or View Transitions (rule 7)
+- `transition-all`, a looping animation on a static element, a spring or overshoot curve, or a stagger over six items (Defaults and don'ts)
 - a second motion system: new durations or easings where the site already has some
 
 ## 6. Feed back
