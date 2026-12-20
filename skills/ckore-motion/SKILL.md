@@ -43,7 +43,7 @@ Platform-CSS motion that stays fast, accessible and one system per site. [catalo
 6. **Behaviour every menu needs, animation or not:** a real `<button>` with `aria-expanded` and `aria-controls`; real `<a>` links with `aria-current` (`"page"`, or `"location"` for sections of one page); close on Escape (return focus to the trigger only if focus was inside the menu), on a tap outside, and after choosing a link. A modal panel is a `<dialog>` opened with `showModal()`, which gives focus trapping and Escape.
 7. **Browser policy.** Anything the feature depends on is Widely available. Animation may use Newly available features because losing it loses nothing. The popover API and same-document View Transitions are progressive enhancement only, never the only way the menu opens.
 
-## Defaults and don'ts
+### Defaults and don'ts
 
 For a site with no motion system yet. A site that already has one keeps its own (step 1). Adapted from unslop by Damir Sokolovsky (@heydamir), CC BY 4.0, https://github.com/heydamir/unslop.
 
