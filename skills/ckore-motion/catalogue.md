@@ -67,7 +67,7 @@ links, the mobile header of a marketing site. **Build (as shipped, below 720px):
 }
 .menu.is-open {
   display: flex; opacity: 1; transform: none;
-  transition: opacity 180ms ease-out, transform 260ms cubic-bezier(.2,.8,.2,1), display 260ms;
+  transition: opacity 180ms ease-out, transform 260ms cubic-bezier(.22,1,.36,1), display 260ms;
   transition-behavior: allow-discrete;          // the shorthand above reset it
 }
 @starting-style { .menu.is-open { opacity: 0; transform: scale(.4); } }
