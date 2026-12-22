@@ -135,7 +135,7 @@ Also scan for AI slop. Each line lists the signs of one group, with the fix wher
 - Type: weight 800–900 headings; uppercase tracked labels; many sizes and weights; mixed number formats; negative tracking on small text; italic for emphasis. Fix: weight 400–500, sentence case, tabular figures.
 - Icons: emoji as icons, status or pill decoration; a ✨ for AI; icons in mixed sizes and strokes. Fix: one line-icon set, one size and stroke, or nothing.
 - Spacing: values off the 4px scale; rows of unequal height; groups closer to neighbours than to their own items; uneven padding in sibling cards.
-- Copy: greeting headlines ("Welcome back! 👋"); exclamation marks; a change with no reference ("+12%!!"); hype words (supercharge, seamless, unlock); fake data ($123,456). Fix: say what it does, "+12% vs last month".
+- Copy: greeting headlines ("Welcome back! 👋"); exclamation marks; a change with no reference ("+12%!!"); hype words (supercharge, seamless, unlock); fake data (a revenue of "123,456 USD"). Fix: say what it does, "+12% vs last month".
 - Components: glowing pills and "New ✨" badges; every element a full pill; rainbow or glowing chart bars; sparklines on every stat card; equal cards with the same chart; a gradient logo tile. Fix: radius by size, one main chart, compact stats.
 - Motion: pulse or ping on static things, `transition-all`, bouncy springs, cards flying in on load, parallax, animated width or height (`ckore-motion` has the values).
 
