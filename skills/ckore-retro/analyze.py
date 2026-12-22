@@ -308,7 +308,6 @@ def parse(path, thread, cutoff, stats):
                     prompts.append(dict(idx=idx, when=when,
                                         text=txt.strip()[:70].replace("\n", " ")))
         elif t == "assistant":
-            stats["assistant_lines"] += 1
             m = d.get("message") or {}
             rid = d.get("requestId") or m.get("id") or f"line{idx}"
             if not d.get("requestId"):
@@ -318,6 +317,7 @@ def parse(path, thread, cutoff, stats):
             if m.get("model") == "<synthetic>":
                 stats["synthetic"] += 1     # client-generated, never billed
                 continue
+            stats["assistant_lines"] += 1
             call = by_rid.get(rid)
             if call is None:
                 u = m.get("usage")

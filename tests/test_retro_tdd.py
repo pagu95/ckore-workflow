@@ -297,5 +297,14 @@ class SmellLog(unittest.TestCase):
                                                ("shop-web/src/z.ts", 1)]})
 
 
+class EmptySession(unittest.TestCase):
+    def test_a_session_holding_only_a_client_side_error_is_skipped_not_a_schema_failure(self):
+        t = Transcript()
+        t.lines.append({"type": "assistant", "isApiErrorMessage": True, "timestamp": "2026-12-18T10:00:00Z",
+                        "message": {"model": "<synthetic>", "usage": {"input_tokens": 0, "output_tokens": 0},
+                                    "content": [{"type": "text", "text": "API Error"}]}})
+        self.assertIsNone(analyze.summarize(t.save(), None))
+
+
 if __name__ == "__main__":
     unittest.main()
