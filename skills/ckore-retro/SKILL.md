@@ -16,6 +16,7 @@ python -I $A --last 10 [--exclude 'regex']   # trend: one line per session + rep
 python -I $A <sessionId>                     # one session in depth (prefix ok); no id = current
 python -I $A --list                          # recent sessions
 python -I $A --family <id|path> ...          # several sessions as one total, each API call once (forks re-list their parent's calls)
+python -I $A --models [days]                 # cost per role, model and effort, default 30 days; about a minute
 python -I $A --smells [days]                 # ckore-review findings per smell, default 30 days
 Q=~/.claude/skills/ckore-retro/quality.py    # the quality pass: --last N, <sessionId> and --family as above
 ```
@@ -65,6 +66,8 @@ Then the two quality columns, which are counts, not dollars:
 - **red-first**: source files whose first edit came after a test-file edit and a failing test run. Below 50% across sessions points at `ckore-tdd` or the build worker brief. The one-session report splits it per thread, so build workers show apart from the main thread. A runner the script doesn't recognise, or output only read later from a log file, reads as "not red": check the session's test commands before calling it a lesson.
 - **weakened**: added skip/.only markers, removed assertions, deleted test files (not temporary copies the same thread put there). Any hit in 2+ sessions is the case for a skip/.only hook through `ckore-correct`.
 - **`--smells`**: a smell found on 2+ branches is a lesson candidate for the area `CLAUDE.md` or a `ckore-refactor` sweep, routed like any other pattern. Its files list shows where: a file on 2+ branches is the shared cause to check first (L32).
+
+**After a model change**, run `--models` before crediting a lesson with a cost change: compare the same role at the same effort, old model against new, and don't judge a row marked "too few". It shows cost, not quality; for reviews, set the `model` field in `smells.jsonl` against half the review runs, because each review is two agents and only the Standards one is logged. `night-review` runs log nothing. Then list the lessons whose evidence comes from the older model and re-check those before relying on them.
 
 ## 4. Turn patterns into lessons
 
