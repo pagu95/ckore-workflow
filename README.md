@@ -1,8 +1,8 @@
-# claude-workflow
+# ckore-workflow
 
-A set of Claude Code skills, hooks and a global `CLAUDE.md` that I use every day to design, build, review and hand off work. Every rule came from a measured session: what it cost, what went wrong, and the change that fixed it. The flow is in [WORKFLOW.md](WORKFLOW.md).
+A set of skills, hooks and a global `CLAUDE.md` for Claude Code and OpenAI Codex that I use every day to design, build, review and hand off work. Every rule came from a measured session: what it cost, what went wrong, and the change that fixed it. The flow is in [WORKFLOW.md](WORKFLOW.md).
 
-It works in the Claude Code CLI and the desktop app. Most of the skills can also be installed for [OpenAI Codex](#codex).
+It works in the Claude Code CLI and the desktop app, and most of the skills also work in [Codex](#codex).
 
 | Skill | Use |
 |---|---|
@@ -47,8 +47,8 @@ cost ~2k tokens at every session start. The skills here call the guidance CLI th
 ## Install
 
 ```bash
-git clone https://github.com/pagu95/claude-workflow.git
-claude-workflow/install.sh
+git clone https://github.com/pagu95/ckore-workflow.git
+ckore-workflow/install.sh
 ```
 
 The installer:
@@ -66,7 +66,7 @@ The installer:
 ## Codex
 
 ```bash
-claude-workflow/install.sh --codex
+ckore-workflow/install.sh --codex
 ```
 
 This does the normal install, then sets up the same skills for OpenAI Codex. Both tools share the skill files, profiles and handoffs, so you can write a handoff in one and pick it up in the other. In Codex, start a skill with `$ckore-<name>`.
