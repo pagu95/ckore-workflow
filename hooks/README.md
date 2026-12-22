@@ -156,6 +156,15 @@ Tests: `python -I hooks/test_git_guard.py`.
   "hooks": [ { "type": "command", "command": "python -I \"<repo>/hooks/git_guard.py\"" } ] }
 ```
 
+**In Codex** it is the one hook here that is meant to work as is: Codex's docs give a shell call the same `tool_name` and `tool_input.command`, and exit code 2 blocks there too. Put this in `~/.codex/hooks.json`. It uses the same `~/.claude/guards.json`. Not yet tried in a live Codex session (2026-12-22): test it with a push you expect to be blocked, above all on Windows, where the command may be PowerShell.
+
+```json
+{ "hooks": { "PreToolUse": [
+  { "matcher": "Bash",
+    "hooks": [ { "type": "command", "command": "python -I \"<repo>/hooks/git_guard.py\"" } ] }
+] } }
+```
+
 ## `night_guard.py`
 
 A fail-closed `PreToolUse` hook for unattended nights. Wire it once in `~/.claude/settings.json` (matcher `Bash|PowerShell|Read|Grep|Glob|Write|Edit|mcp__.*`); it does nothing until a night arms it for one repo with `python -I hooks/night_guard.py arm --project <repo> --until <time>`. From then until the deadline, that session and its subagents are blocked from destructive git (force push, push to a protected branch, `reset --hard`, `--no-verify`), `gh` mutations, `.env*` reads, new CI workflows, and any CLI or connector you deny. Arming again can only tighten. Any error while deciding blocks, so a missing script blocks every tool: move it only together with the settings path. Settings snippet (under `hooks.PreToolUse`; use the absolute path, because a wrong path blocks every tool):

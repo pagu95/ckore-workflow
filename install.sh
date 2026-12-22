@@ -8,6 +8,9 @@
 # - a real profile or ledger file is replaced by a link only when its content is identical to the repo's
 # - adds an @import of this repo's CLAUDE.md to ~/.claude/CLAUDE.md (never overwrites the file)
 # - links hooks/red_first_guard.py into ~/.claude/hooks (the ckore-builder agent runs it; other hooks are wired by hand)
+# - with --codex: also links the skills into ~/.agents/skills for OpenAI Codex, minus the Claude-only ones;
+#   writes a marked block into ~/.codex/AGENTS.md and the custom agents into ~/.codex/agents, with the models from
+#   ~/.codex/ckore-models.conf (created once, then yours); prints the config.toml lines to add, never edits that file
 # - installs the Modern Web Guidance plugin if it's missing; a failure there only prints a note
 set -euo pipefail
 
@@ -18,43 +21,51 @@ esac
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CLAUDE_DIR="${CLAUDE_DIR:-$HOME/.claude}"
-BACKUP="$CLAUDE_DIR/skills.bak-$(date +%Y%m%d-%H%M%S)"
+CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
+CODEX_SKILLS="$HOME/.agents/skills"
+# Built on Claude Code's transcripts or agent runtime, so Codex doesn't get them.
+CLAUDE_ONLY=" ckore-retro ckore-context-trim ckore-nightwatch ckore-night-council "
+STAMP="$(date +%Y%m%d-%H%M%S)"
 
 OVERLAY=""
+CODEX=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --overlay) OVERLAY="$(cd "${2:?--overlay needs a path}" && pwd)"; shift 2 ;;
-    *) echo "usage: install.sh [--overlay <private repo>]" >&2; exit 2 ;;
+    --codex) CODEX=1; shift ;;
+    *) echo "usage: install.sh [--overlay <private repo>] [--codex]" >&2; exit 2 ;;
   esac
 done
 
 mkdir -p "$CLAUDE_DIR/skills" "$CLAUDE_DIR/profiles" "$CLAUDE_DIR/handoffs" "$CLAUDE_DIR/retro"
 
-# Link <root>/skills/* into ~/.claude/skills, then drop the links <root> left for skills that were
-# renamed or deleted (e.g. resume -> ckore-resume). Only links into <root>/skills/ that weren't just
+# Link <from>/* into <to>, except the names in <skip>, then drop the links <from> left for skills that
+# were renamed or deleted (e.g. resume -> ckore-resume). Only links into <from>/ that weren't just
 # linked go; anything else is left alone.
 link_skills() {
-  local root="$1" src name dest linked=" "
-  for src in "$root"/skills/*/; do
+  local from="$1" to="$2" skip="${3:-}" label="${4:-skill  }" src name dest linked=" "
+  local backup="$to.bak-$STAMP"
+  for src in "$from"/*/; do
     [ -d "$src" ] || continue
     name="$(basename "$src")"
+    case "$skip" in *" $name "*) continue ;; esac
     # A renamed skill's old folder can survive a pull holding only ignored files (__pycache__).
     [ -n "$(find "$src" -mindepth 1 -maxdepth 1 ! -name __pycache__ -print -quit)" ] || continue
     linked="$linked$name "
-    dest="$CLAUDE_DIR/skills/$name"
+    dest="$to/$name"
     if [ -e "$dest" ] && [ ! -L "$dest" ]; then
-      mkdir -p "$BACKUP"
-      mv "$dest" "$BACKUP/$name"
-      echo "backed up $dest -> $BACKUP/$name"
+      mkdir -p "$backup"
+      mv "$dest" "$backup/$name"
+      echo "backed up $dest -> $backup/$name"
     fi
     ln -sfn "${src%/}" "$dest"
-    echo "skill   $name"
+    echo "$label $name"
   done
-  for dest in "$CLAUDE_DIR"/skills/*; do
+  for dest in "$to"/*; do
     [ -L "$dest" ] || continue
     case "$linked" in *" $(basename "$dest") "*) continue ;; esac
     case "$(readlink "$dest")" in
-      "$root"/skills/*) rm "$dest"; echo "removed stale link $(basename "$dest")" ;;
+      "$from"/*) rm "$dest"; echo "removed stale link $(basename "$dest")" ;;
     esac
   done
 }
@@ -98,13 +109,99 @@ link_agents() {
   done
 }
 
-link_skills "$REPO"
+# One value from ~/.codex/ckore-models.conf (a Windows editor may have saved it with CRLF).
+codex_conf() {
+  tr -d '\r' < "$CODEX_DIR/ckore-models.conf" | sed -n "s/^$1=[[:space:]]*\([A-Za-z0-9._:\/-]*\)[[:space:]]*\$/\1/p" | tail -n 1
+}
+
+# Print files with the models and the repo path filled in.
+codex_render() {
+  cat "$@" | tr -d '\r' | sed -e "s|@STRONG@|$STRONG|g" -e "s|@WORKER@|$WORKER|g" -e "s|@REPO@|$REPO|g"
+}
+
+# Codex has no @import, so the rules are copied into a marked block. Text outside it is the user's.
+write_codex_agents_md() {
+  local file="$CODEX_DIR/AGENTS.md" start="<!-- claude-workflow:start -->" end="<!-- claude-workflow:end -->"
+  local own="" order parts=("$REPO/CLAUDE.md" "$REPO/codex/TOOLS.md")
+  [ "$(codex_conf confirmed)" = "yes" ] || parts=("$REPO/codex/FIRST-USE.md" "${parts[@]}")
+  if [ -e "$file" ]; then
+    order="$(tr -d '\r' < "$file" | grep -xF -e "$start" -e "$end" || true)"
+    if [ -n "$order" ] && [ "$order" != "$start"$'\n'"$end" ]; then
+      echo "skip    codex AGENTS.md: $file doesn't have exactly one start and one end marker. Fix or delete the claude-workflow block and re-run."
+      return
+    fi
+    own="$(tr -d '\r' < "$file" | awk -v s="$start" -v e="$end" '$0==s{skip=1} !skip{print} $0==e{skip=0}')"
+  fi
+  {
+    [ -z "$own" ] || printf '%s\n\n' "$own"
+    echo "$start"
+    echo "<!-- Written by claude-workflow install.sh --codex. Edits in this block are lost on the next run. -->"
+    local part
+    for part in "${parts[@]}"; do echo; codex_render "$part"; done
+    echo "$end"
+  } > "$file.tmp"
+  cat "$file.tmp" > "$file"  # not mv: the file may be a link into the user's dotfiles
+  rm "$file.tmp"
+  echo "codex   AGENTS.md"
+}
+
+write_codex_agents() {
+  local src dest name
+  mkdir -p "$CODEX_DIR/agents"
+  for src in "$REPO"/codex/agents/*.toml; do
+    [ -e "$src" ] || continue
+    name="$(basename "$src" .toml)"
+    dest="$CODEX_DIR/agents/$name.toml"
+    if [ -e "$dest" ] && ! grep -q '^# Generated by claude-workflow' "$dest"; then
+      echo "skip    codex agent $name: $dest is your own file. Rename it and re-run to get this one."
+      continue
+    fi
+    codex_render "$src" > "$dest"
+    echo "codex   agent $name"
+  done
+}
+
+# A path as Codex sees it: C:/... on Windows.
+native_path() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
+
+install_codex() {
+  local conf="$CODEX_DIR/ckore-models.conf"
+  mkdir -p "$CODEX_DIR" "$CODEX_SKILLS" "$CLAUDE_DIR/proofs"
+  [ -e "$conf" ] || tr -d '\r' < "$REPO/codex/ckore-models.conf" > "$conf"
+  STRONG="$(codex_conf strong)"
+  WORKER="$(codex_conf worker)"
+  if [ -z "$STRONG" ] || [ -z "$WORKER" ]; then
+    echo "error: $conf needs a strong=<model> and a worker=<model> line. Fix it, or delete it to get the defaults back." >&2
+    exit 1
+  fi
+  link_skills "$REPO/skills" "$CODEX_SKILLS" "$CLAUDE_ONLY" "codex  "
+  link_skills "$REPO/codex/skills" "$CODEX_SKILLS" "" "codex  "
+  if [ -n "$OVERLAY" ]; then link_skills "$OVERLAY/skills" "$CODEX_SKILLS" "$CLAUDE_ONLY" "codex  "; fi
+  write_codex_agents_md
+  write_codex_agents
+  [ -e "$CODEX_DIR/AGENTS.override.md" ] && echo "note: $CODEX_DIR/AGENTS.override.md exists, so Codex reads it instead of AGENTS.md."
+  cat <<EOF
+
+Codex: the ckore skills expect these models:
+  strong (planning, review):            $STRONG
+  worker (building one task, searches): $WORKER
+Want something different? Ask Codex: \$ckore-codex-setup. Or edit $conf and re-run this.
+
+Add to $CODEX_DIR/config.toml if it isn't there. The first line goes above any [table]:
+  project_doc_fallback_filenames = ["CLAUDE.md"]   # read a repo's CLAUDE.md when it has no AGENTS.md
+  [sandbox_workspace_write]
+  writable_roots = ["$(native_path "$CLAUDE_DIR/handoffs")", "$(native_path "$CLAUDE_DIR/proofs")"]   # shared with Claude Code
+
+EOF
+}
+
+link_skills "$REPO/skills" "$CLAUDE_DIR/skills"
 link_profiles "$REPO"
 link_agents "$REPO"
 mkdir -p "$CLAUDE_DIR/hooks"
 link_file "$REPO/hooks/red_first_guard.py" "$CLAUDE_DIR/hooks/red_first_guard.py" "hook    red_first_guard.py"
 if [ -n "$OVERLAY" ]; then
-  link_skills "$OVERLAY"
+  link_skills "$OVERLAY/skills" "$CLAUDE_DIR/skills"
   link_profiles "$OVERLAY"
   link_agents "$OVERLAY"
   # Lets the public repo's leak check find the deny list (tests/test_leak_denylist.py).
@@ -127,6 +224,10 @@ if ! grep -qxF "$IMPORT" "$CLAUDE_DIR/CLAUDE.md"; then
   { echo "$IMPORT"; echo; cat "$CLAUDE_DIR/CLAUDE.md"; } > "$tmp"
   mv "$tmp" "$CLAUDE_DIR/CLAUDE.md"
   echo "added   $IMPORT to $CLAUDE_DIR/CLAUDE.md"
+fi
+
+if [ -n "$CODEX" ]; then
+  install_codex
 fi
 
 if ls -d "$CLAUDE_DIR"/plugins/cache/*/superpowers >/dev/null 2>&1; then
