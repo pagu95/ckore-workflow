@@ -114,32 +114,47 @@ codex_conf() {
   tr -d '\r' < "$CODEX_DIR/ckore-models.conf" | sed -n "s/^$1=[[:space:]]*\([A-Za-z0-9._:\/-]*\)[[:space:]]*\$/\1/p" | tail -n 1
 }
 
-# Print files with the models and the repo path filled in.
+# A path as Codex sees it: C:/... on Windows.
+native_path() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
+
+# A path ready for the right side of sed's s|..|..| (a folder may be called R&D).
+sed_path() { native_path "$1" | sed 's/[&|\\]/\\&/g'; }
+
+# Print files with the models and paths filled in.
 codex_render() {
-  cat "$@" | tr -d '\r' | sed -e "s|@STRONG@|$STRONG|g" -e "s|@WORKER@|$WORKER|g" -e "s|@REPO@|$REPO|g"
+  cat "$@" | tr -d '\r' | sed -e "s|@STRONG@|$STRONG|g" -e "s|@WORKER@|$WORKER|g" \
+    -e "s|@REPO@|$(sed_path "$REPO")|g" -e "s|@CODEX_DIR@|$(sed_path "$CODEX_DIR")|g"
 }
 
 # Codex has no @import, so the rules are copied into a marked block. Text outside it is the user's.
 write_codex_agents_md() {
   local file="$CODEX_DIR/AGENTS.md" start="<!-- claude-workflow:start -->" end="<!-- claude-workflow:end -->"
-  local own="" order parts=("$REPO/CLAUDE.md" "$REPO/codex/TOOLS.md")
+  local order="" crlf="" part parts=("$REPO/CLAUDE.md" "$REPO/codex/TOOLS.md")
   [ "$(codex_conf confirmed)" = "yes" ] || parts=("$REPO/codex/FIRST-USE.md" "${parts[@]}")
+  if [ "$file" -ef "$CLAUDE_DIR/CLAUDE.md" ]; then
+    echo "skip    codex AGENTS.md: $file is a link to $CLAUDE_DIR/CLAUDE.md, and Claude Code must not read the Codex rules. Replace the link with a file and re-run."
+    return
+  fi
   if [ -e "$file" ]; then
+    [ "$(tr -cd '\r' < "$file" | wc -c)" -eq 0 ] || crlf=1  # not grep: Git Bash's hides the \r
     order="$(tr -d '\r' < "$file" | grep -xF -e "$start" -e "$end" || true)"
     if [ -n "$order" ] && [ "$order" != "$start"$'\n'"$end" ]; then
       echo "skip    codex AGENTS.md: $file doesn't have exactly one start and one end marker. Fix or delete the claude-workflow block and re-run."
       return
     fi
-    own="$(tr -d '\r' < "$file" | awk -v s="$start" -v e="$end" '$0==s{skip=1} !skip{print} $0==e{skip=0}')"
   fi
+  # The block goes back where it was, or to the end the first time.
   {
-    [ -z "$own" ] || printf '%s\n\n' "$own"
+    if [ -s "$file" ]; then
+      tr -d '\r' < "$file" | awk -v s="$start" '$0==s{exit} {print}'
+      [ -n "$order" ] || echo
+    fi
     echo "$start"
     echo "<!-- Written by claude-workflow install.sh --codex. Edits in this block are lost on the next run. -->"
-    local part
     for part in "${parts[@]}"; do echo; codex_render "$part"; done
     echo "$end"
-  } > "$file.tmp"
+    [ -z "$order" ] || tr -d '\r' < "$file" | awk -v e="$end" 'after{print} $0==e{after=1}'
+  } | awk -v crlf="$crlf" '{printf "%s%s", $0, (crlf ? "\r\n" : "\n")}' > "$file.tmp"
   cat "$file.tmp" > "$file"  # not mv: the file may be a link into the user's dotfiles
   rm "$file.tmp"
   echo "codex   AGENTS.md"
@@ -161,9 +176,6 @@ write_codex_agents() {
   done
 }
 
-# A path as Codex sees it: C:/... on Windows.
-native_path() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
-
 install_codex() {
   local conf="$CODEX_DIR/ckore-models.conf"
   mkdir -p "$CODEX_DIR" "$CODEX_SKILLS" "$CLAUDE_DIR/proofs"
@@ -174,9 +186,14 @@ install_codex() {
     echo "error: $conf needs a strong=<model> and a worker=<model> line. Fix it, or delete it to get the defaults back." >&2
     exit 1
   fi
-  link_skills "$REPO/skills" "$CODEX_SKILLS" "$CLAUDE_ONLY" "codex  "
+  if [ "$CODEX_SKILLS" -ef "$CLAUDE_DIR/skills" ]; then
+    # Leaving skills out here would delete Claude Code's own links.
+    echo "note: $CODEX_SKILLS is the same folder as $CLAUDE_DIR/skills, so Codex also lists the Claude-only skills."
+  else
+    link_skills "$REPO/skills" "$CODEX_SKILLS" "$CLAUDE_ONLY" "codex  "
+    if [ -n "$OVERLAY" ]; then link_skills "$OVERLAY/skills" "$CODEX_SKILLS" "$CLAUDE_ONLY" "codex  "; fi
+  fi
   link_skills "$REPO/codex/skills" "$CODEX_SKILLS" "" "codex  "
-  if [ -n "$OVERLAY" ]; then link_skills "$OVERLAY/skills" "$CODEX_SKILLS" "$CLAUDE_ONLY" "codex  "; fi
   write_codex_agents_md
   write_codex_agents
   [ -e "$CODEX_DIR/AGENTS.override.md" ] && echo "note: $CODEX_DIR/AGENTS.override.md exists, so Codex reads it instead of AGENTS.md."

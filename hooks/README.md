@@ -156,7 +156,7 @@ Tests: `python -I hooks/test_git_guard.py`.
   "hooks": [ { "type": "command", "command": "python -I \"<repo>/hooks/git_guard.py\"" } ] }
 ```
 
-**In Codex** it is the one hook here that is meant to work as is: Codex's docs give a shell call the same `tool_name` and `tool_input.command`, and exit code 2 blocks there too. Put this in `~/.codex/hooks.json`. It uses the same `~/.claude/guards.json`. Not yet tried in a live Codex session (2026-12-22): test it with a push you expect to be blocked, above all on Windows, where the command may be PowerShell.
+**In Codex** it is the one hook here that is meant to work as is: Codex's docs give a shell call the same `tool_name` and `tool_input.command`, and exit code 2 blocks there too. Put this in `~/.codex/hooks.json`. It uses the same `~/.claude/guards.json`. Codex doesn't run a new hook until you have reviewed and trusted it, so the guard does nothing before that. Not yet tried in a live Codex session (2026-12-22): test it with a push you expect to be blocked, above all on Windows, where the command may be PowerShell.
 
 ```json
 { "hooks": { "PreToolUse": [

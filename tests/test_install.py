@@ -7,8 +7,12 @@ import os
 import shutil
 import subprocess
 import tempfile
-import tomllib
 import unittest
+
+try:
+    import tomllib
+except ImportError:  # Python 3.9 and 3.10
+    tomllib = None
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASH = shutil.which("bash")
@@ -320,6 +324,7 @@ class Install(unittest.TestCase):
         self.assertEqual(self.read(self.codex, "AGENTS.md"), broken)
         self.assertIn("skip    codex AGENTS.md", out)
 
+    @unittest.skipIf(tomllib is None, "needs Python 3.11 for tomllib")
     def test_codex_agents_get_their_models_filled_in(self):
         self.codex_repo()
         self.install("--codex")
@@ -368,6 +373,55 @@ class Install(unittest.TestCase):
         for text in ("gpt-6.3-astra", "gpt-6.2-sol", "$ckore-codex-setup",
                      'project_doc_fallback_filenames = ["CLAUDE.md"]', "writable_roots"):
             self.assertIn(text, out)
+
+    def test_codex_text_around_the_block_keeps_its_place_and_line_endings(self):
+        self.codex_repo()
+        self.install("--codex")
+        path = os.path.join(self.codex, "AGENTS.md")
+        block = self.read(path).strip("\n")
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(("# Above\n\n" + block + "\n\n# Below\n").replace("\n", "\r\n"))
+        with open(path, "rb") as f:
+            before = f.read()
+        self.install("--codex")
+        with open(path, "rb") as f:
+            self.assertEqual(f.read(), before)
+
+    def test_codex_agents_md_linked_to_claude_md_is_left_alone(self):
+        self.codex_repo()
+        self.install()
+        rules = os.path.join(self.claude, "CLAUDE.md")
+        before = self.read(rules)
+        os.makedirs(self.codex)
+        r = sh(f'ln -s "{self.bash_path(rules)}" "{self.bash_path(os.path.join(self.codex, "AGENTS.md"))}"', self.env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        out = self.install("--codex")
+        self.assertEqual(self.read(rules), before)
+        self.assertIn("skip    codex AGENTS.md", out)
+
+    def test_codex_a_skills_folder_shared_with_claude_keeps_the_claude_only_skills(self):
+        self.codex_repo()
+        os.makedirs(os.path.join(self.home, ".agents"))
+        r = sh(f'ln -s "{self.bash_path(os.path.join(self.claude, "skills"))}" "{self.bash_path(self.codex_skills)}"',
+               self.env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.install("--codex")
+        for name in ("ckore-retro", "ckore-night-council", "ckore-a", "ckore-codex-setup"):
+            self.assertTrue(os.path.exists(os.path.join(self.claude, "skills", name, "SKILL.md")), name)
+
+    def test_codex_home_and_a_repo_path_with_an_ampersand_are_written_as_codex_can_open_them(self):
+        self.codex_repo()
+        moved = os.path.join(self.tmp, "R&D", "repo")
+        os.makedirs(os.path.dirname(moved))
+        os.rename(self.repo, moved)
+        self.repo = moved
+        self.env["CODEX_HOME"] = os.path.join(self.tmp, "codex-home")
+        self.install("--codex")
+        text = self.read(self.env["CODEX_HOME"], "AGENTS.md")
+        self.assertIn(moved.replace(os.sep, "/"), text)
+        self.assertIn(self.env["CODEX_HOME"].replace(os.sep, "/") + "/ckore-models.conf", text)
+        self.assertNotIn("~/.codex", text)
+        self.assertFalse(os.path.exists(self.codex))
 
     def test_unknown_argument_fails(self):
         r = sh(f'bash "{self.bash_path(os.path.join(self.repo, "install.sh"))}" --nope', self.env)
