@@ -1,8 +1,8 @@
 # ckore-workflow
 
-A set of skills, hooks and a global `CLAUDE.md` for Claude Code and OpenAI Codex that I use every day to design, build, review and hand off work. Every rule came from a measured session: what it cost, what went wrong, and the change that fixed it. The flow is in [WORKFLOW.md](WORKFLOW.md).
+A set of skills, hooks and a global `CLAUDE.md` for Claude Code, which I use every day to design, build, review and hand off work. Most of the skills can also be installed for [OpenAI Codex](#codex). Every rule came from a measured session: what it cost, what went wrong, and the change that fixed it. The flow is in [WORKFLOW.md](WORKFLOW.md).
 
-It works in the Claude Code CLI and the desktop app, and most of the skills also work in [Codex](#codex).
+It works in the Claude Code CLI and the desktop app.
 
 | Skill | Use |
 |---|---|
@@ -50,6 +50,8 @@ cost ~2k tokens at every session start. The skills here call the guidance CLI th
 git clone https://github.com/pagu95/ckore-workflow.git
 ckore-workflow/install.sh
 ```
+
+Installed it when the repo was called `claude-workflow`? Run `git pull` in that folder instead of cloning again. If you do move to a new clone, delete the old `@.../claude-workflow/CLAUDE.md` line from `~/.claude/CLAUDE.md`, or the rules load twice.
 
 The installer:
 - links each skill into `~/.claude/skills/`, so a `git pull` updates them. Re-run it after a pull that adds, renames or removes a skill: it also removes the links it left for skills that no longer exist.
