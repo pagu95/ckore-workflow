@@ -13,6 +13,8 @@ Usage:
                                         # one line per session for the N most recently
                                         # active sessions, then the patterns that repeat
                                         # (incl. red-first % and weakened tests)
+  python3 analyze.py --models [DAYS] [--exclude REGEX]
+                                        # cost per role, model and effort (default 30 days)
   python3 analyze.py --smells [DAYS]    # ckore-review findings per smell (default 30 days)
 Options:
   --prices FILE    rates file (default: prices.json next to this script)
@@ -943,6 +945,82 @@ def trend(n, exclude, P, pnote):
         print(f"| {label} | {len(hit)}/{len(ok)} | {usd(ssum(r['total'] for r in hit))} | {hint} |")
 
 
+MIN_RUNS, MIN_DAYS = 20, 3      # below either, a model row says more about that day's work than the model
+
+
+def too_few(r):
+    return r["runs"] < MIN_RUNS or r["days"] < MIN_DAYS
+
+
+def model_rows(paths, P, since):
+    """(rows, transcripts that failed the schema check): one row per role, model and effort, over
+    the calls made at or after `since`. A run is one thread's calls on one model and effort.
+    Oldest transcript first, so a call a fork copied counts for its parent."""
+    seen, skipped, groups = set(), 0, collections.defaultdict(list)
+    for path in sorted(paths, key=first_call):
+        stats = new_stats()
+        threads = load_session(path, None, False, stats)
+        if not stats["assistant_lines"]:
+            continue
+        if schema_check(threads, stats, path)[0]:
+            skipped += 1
+            continue
+        for key, th in threads.items():
+            role = "main" if key == "main" else "review" if "[review-skill]" in th["label"] else th["agentType"]
+            runs = collections.defaultdict(list)
+            for c in th["calls"]:
+                if c["rid"] in seen:
+                    continue
+                seen.add(c["rid"])
+                if c["when"] and c["when"] >= since:
+                    runs[(role, c["model"], c["effort"])].append(c)
+            for k, calls in runs.items():
+                price(calls, P)
+                groups[k].append(calls)
+    rows = []
+    for (role, model, effort), runs in groups.items():
+        calls = [c for run in runs for c in run]
+        costs = [x for x in (ssum(c["cost"] for c in run) for run in runs) if x is not None]
+        rows.append(dict(
+            role=role, model=model, effort=effort, runs=len(runs), calls=len(calls),
+            days=len({c["when"].date() for c in calls}), total=ssum(c["cost"] for c in calls),
+            median=statistics.median(costs) if costs else None,
+            out=sum(c["out"] for c in calls) / len(calls),
+            ctx=sum(c["inp"] + c["cr"] + c["cw5"] + c["cw1"] for c in calls) / len(calls)))
+    by_role = collections.Counter()
+    for r in rows:
+        by_role[r["role"]] += r["total"] or 0
+    rows.sort(key=lambda r: (-by_role[r["role"]], r["role"], -(r["total"] or 0), r["model"], r["effort"]))
+    return rows, skipped
+
+
+def models(days, exclude, P, pnote):
+    cur = os.environ.get("CLAUDE_CODE_SESSION_ID") or "\0"
+    since = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=days)
+    paths = [t for t in main_transcripts()
+             if not os.path.basename(t).startswith(cur) and not (exclude and re.search(exclude, t, re.I))
+             and (last_activity(t) or since) >= since]
+    rows, skipped = model_rows(paths, P, since)
+    if not rows:
+        die(2, f"no calls in the last {days} days -- nothing to compare")
+    print(f"# Models by role: last {days} days")
+    print()
+    print(f"- pricing: {pnote}")
+    print("- excluded: the current session" + (f", paths matching /{exclude}/" if exclude else ""))
+    if skipped:
+        print(f"- SCHEMA CHECK FAILED on {skipped} transcript(s), left out: run --last to find them")
+    print()
+    print("| role | model | effort | runs | days | median $/run | $/call | output/call | avg ctx | total | |")
+    print("|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|")
+    for r in rows:
+        per_call = "unpriced" if r["total"] is None else f"${r['total'] / r['calls']:.3f}"
+        print(f"| {r['role']} | {r['model']} | {r['effort']} | {r['runs']} | {r['days']} | {usd(r['median'])} "
+              f"| {per_call} | {r['out']:,.0f} | {r['ctx'] / 1000:,.0f}k | {usd(r['total'])} "
+              f"| {'too few' if too_few(r) else ''} |")
+    print()
+    print(f"too few = under {MIN_RUNS} runs or {MIN_DAYS} days: don't judge the model on that row")
+
+
 SMELL_LOG = os.path.expanduser("~/.claude/retro/smells.jsonl")
 
 
@@ -1039,6 +1117,12 @@ def main():
         if days is not None and not days.isdigit():
             die(2, "--smells takes a number of days")
         return smells(int(days or 30))
+    if "--models" in args:
+        days = opt("--models")
+        if days is not None and not days.startswith("-") and not days.isdigit():
+            die(2, "--models takes a number of days")
+        P, pnote = load_prices(opt("--prices") or os.path.join(HERE, "prices.json"))
+        return models(int(days) if days and days.isdigit() else 30, opt("--exclude"), P, pnote)
     if "--family" in args:
         ids = [a for a in args[args.index("--family") + 1:] if not a.startswith("-")]
         if not ids:

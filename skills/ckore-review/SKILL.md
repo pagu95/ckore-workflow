@@ -38,7 +38,7 @@ Opus, because this is the last check before merge; one Opus pass per PR cost ~1â
 
 Add this to both prompts:
 
-> Issue independent reads/greps/git commands together in one message; serialise only when a call needs the previous result. Under 300 words. Findings only, no praise, no summary of the diff. Report only findings you are over 80% sure are real; skip theoretical races, hardening ideas and style. Give each finding `file:line` and the exact scenario that breaks. When a finding depends on scale, say which load you assumed and where the repo states it.
+> Issue independent reads/greps/git commands together in one message; serialise only when a call needs the previous result. Under 300 words. Findings only, no praise, no summary of the diff. Report only findings you are over 80% sure are real; skip theoretical races, hardening ideas and style. Give each finding `file:line` and the exact scenario that breaks. When a finding depends on scale, say which load you assumed and where the repo states it. Last line: `model: <the exact model id your environment info gives you, or unknown>`.
 
 **Standards agent.** Give it the diff command, the list of standards files, and this checklist. Repo rules always win over the heuristics.
 
@@ -103,7 +103,7 @@ A subagent's report is a claim. Open each `file:line` it cites and confirm it be
 Merge danger: <two-way|one-way> / <local|shared: readers> / <skim|read it all>
 ```
 
-Then log each confirmed Standards finding for `ckore-retro --smells`: append one line per finding to `~/.claude/retro/smells.jsonl` (create the folder if needed), `{"date": "<YYYY-MM-DD>", "repo": "<repo folder name>", "branch": "<branch>", "smell": "<id from the checklist>", "kind": "hard|judgement", "file": "<repo-relative path, no :line>"}` (L32); a finding in several files logs one line per file. The file is machine-local; never copy it into a repo. Skip the log when re-reviewing the same unchanged diff.
+Then log each confirmed Standards finding for `ckore-retro --smells`: append one line per finding to `~/.claude/retro/smells.jsonl` (create the folder if needed), `{"date": "<YYYY-MM-DD>", "repo": "<repo folder name>", "branch": "<branch>", "smell": "<id from the checklist>", "kind": "hard|judgement", "file": "<repo-relative path, no :line>", "model": "<id from the Standards agent's last line>", "effort": "<the effort you passed>"}` (L32); a finding in several files logs one line per file. The file is machine-local; never copy it into a repo. Skip the log when re-reviewing the same unchanged diff.
 
 Keep the two axes separate and don't rerank across them. Leave out empty sections and anything a linter already enforces. Don't post the review on the PR.
 
