@@ -67,7 +67,7 @@ Then the two quality columns, which are counts, not dollars:
 - **weakened**: added skip/.only markers, removed assertions, deleted test files (not temporary copies the same thread put there). Any hit in 2+ sessions is the case for a skip/.only hook through `ckore-correct`.
 - **`--smells`**: a smell found on 2+ branches is a lesson candidate for the area `CLAUDE.md` or a `ckore-refactor` sweep, routed like any other pattern. Its files list shows where: a file on 2+ branches is the shared cause to check first (L32).
 
-**After a model change**, run `--models` before crediting a lesson with a cost change: compare the same role at the same effort, old model against new, and don't judge a row marked "too few". It shows cost, not quality; for reviews, set the `model` field in `smells.jsonl` against the number of review runs. Then list the lessons whose evidence comes from the older model and re-check those before relying on them.
+**After a model change**, run `--models` before crediting a lesson with a cost change: compare the same role at the same effort, old model against new, and don't judge a row marked "too few". It shows cost, not quality; for reviews, set the `model` field in `smells.jsonl` against half the review runs, because each review is two agents and only the Standards one is logged. `night-review` runs log nothing. Then list the lessons whose evidence comes from the older model and re-check those before relying on them.
 
 ## 4. Turn patterns into lessons
 

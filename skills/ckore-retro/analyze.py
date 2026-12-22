@@ -952,12 +952,34 @@ def too_few(r):
     return r["runs"] < MIN_RUNS or r["days"] < MIN_DAYS
 
 
+def is_fork(path):
+    """A forked transcript opens with its parent's records, which keep the parent's session id."""
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            if '"sessionId"' in line:
+                try:
+                    return json.loads(line).get("sessionId") != os.path.basename(path)[:-len(".jsonl")]
+                except ValueError:
+                    continue
+    return False
+
+
+def model_role(key, th):
+    if key == "main":
+        return "main"
+    if "[review-skill]" in th["label"]:
+        return "review"
+    if re.match(r"night-hat: Hat-(review|standards)\b", th["label"]):     # labels set in batch.js
+        return "night-review"
+    return th["agentType"]
+
+
 def model_rows(paths, P, since):
-    """(rows, transcripts that failed the schema check): one row per role, model and effort, over
-    the calls made at or after `since`. A run is one thread's calls on one model and effort.
-    Oldest transcript first, so a call a fork copied counts for its parent."""
+    """(rows, transcripts that failed the schema check): one row per role, model, effort and speed,
+    over the calls made at or after `since`. A run is one thread's calls in one such row.
+    Oldest transcript first, a parent before its fork, so a copied call counts for the parent."""
     seen, skipped, groups = set(), 0, collections.defaultdict(list)
-    for path in sorted(paths, key=first_call):
+    for path in sorted(paths, key=lambda p: (first_call(p), is_fork(p))):
         stats = new_stats()
         threads = load_session(path, None, False, stats)
         if not stats["assistant_lines"]:
@@ -966,23 +988,23 @@ def model_rows(paths, P, since):
             skipped += 1
             continue
         for key, th in threads.items():
-            role = "main" if key == "main" else "review" if "[review-skill]" in th["label"] else th["agentType"]
+            role = model_role(key, th)
             runs = collections.defaultdict(list)
             for c in th["calls"]:
                 if c["rid"] in seen:
                     continue
                 seen.add(c["rid"])
                 if c["when"] and c["when"] >= since:
-                    runs[(role, c["model"], c["effort"])].append(c)
+                    runs[(role, c["model"], c["effort"], c["speed"])].append(c)
             for k, calls in runs.items():
                 price(calls, P)
                 groups[k].append(calls)
     rows = []
-    for (role, model, effort), runs in groups.items():
+    for (role, model, effort, speed), runs in groups.items():
         calls = [c for run in runs for c in run]
         costs = [x for x in (ssum(c["cost"] for c in run) for run in runs) if x is not None]
         rows.append(dict(
-            role=role, model=model, effort=effort, runs=len(runs), calls=len(calls),
+            role=role, model=model, effort=effort, speed=speed, runs=len(runs), calls=len(calls),
             days=len({c["when"].date() for c in calls}), total=ssum(c["cost"] for c in calls),
             median=statistics.median(costs) if costs else None,
             out=sum(c["out"] for c in calls) / len(calls),
@@ -990,7 +1012,7 @@ def model_rows(paths, P, since):
     by_role = collections.Counter()
     for r in rows:
         by_role[r["role"]] += r["total"] or 0
-    rows.sort(key=lambda r: (-by_role[r["role"]], r["role"], -(r["total"] or 0), r["model"], r["effort"]))
+    rows.sort(key=lambda r: (-by_role[r["role"]], r["role"], -(r["total"] or 0), r["model"], r["effort"], r["speed"]))
     return rows, skipped
 
 
@@ -1001,6 +1023,9 @@ def models(days, exclude, P, pnote):
              if not os.path.basename(t).startswith(cur) and not (exclude and re.search(exclude, t, re.I))
              and (last_activity(t) or since) >= since]
     rows, skipped = model_rows(paths, P, since)
+    if not rows and skipped:
+        die(3, f"SCHEMA CHECK FAILED on all {skipped} transcript(s) with calls -- the format changed; "
+               "run analyze.py on one session for the details")
     if not rows:
         die(2, f"no calls in the last {days} days -- nothing to compare")
     print(f"# Models by role: last {days} days")
@@ -1014,7 +1039,8 @@ def models(days, exclude, P, pnote):
     print("|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|")
     for r in rows:
         per_call = "unpriced" if r["total"] is None else f"${r['total'] / r['calls']:.3f}"
-        print(f"| {r['role']} | {r['model']} | {r['effort']} | {r['runs']} | {r['days']} | {usd(r['median'])} "
+        effort = r["effort"] if r["speed"] == "standard" else f"{r['effort']}, {r['speed']}"
+        print(f"| {r['role']} | {r['model']} | {effort} | {r['runs']} | {r['days']} | {usd(r['median'])} "
               f"| {per_call} | {r['out']:,.0f} | {r['ctx'] / 1000:,.0f}k | {usd(r['total'])} "
               f"| {'too few' if too_few(r) else ''} |")
     print()
