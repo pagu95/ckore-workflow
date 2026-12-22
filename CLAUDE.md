@@ -32,8 +32,7 @@ another app tool or a plugin skill, or must spawn agents itself.
 
 When you start sessions and one has an open PR and has been idle over an hour, send its follow-ups
 (conflicts, review fixes, side questions) to a fresh session or a Sonnet subagent in its worktree with a
-short brief, not back to the child: four resumed 200–350k children cost ~$18 of one $113 feature (2026-11-03,
-L10). Once a child's PR merges, offer to archive it; wake-up turns after days idle cost ~$1–1.5 each (L12).
+short brief, not back to the child: four resumed 200–350k children cost ~$18 of one $113 feature (2026-11-03).
 
 # Shell commands
 
