@@ -29,6 +29,19 @@ class SkillText(unittest.TestCase):
     def test_found_skills(self):
         self.assertGreater(len(SKILLS), 10)
 
+    def test_user_started_skills_say_so_for_codex_too(self):
+        # Codex ignores disable-model-invocation; it reads agents/openai.yaml. ckore-nightwatch isn't installed there.
+        for path in SKILLS:
+            folder = os.path.dirname(path)
+            if (os.path.basename(path) != "SKILL.md" or os.path.basename(folder) == "ckore-nightwatch"
+                    or "disable-model-invocation: true" not in body(path)[0]):
+                continue
+            with self.subTest(skill=os.path.basename(folder)):
+                policy = os.path.join(folder, "agents", "openai.yaml")
+                self.assertTrue(os.path.exists(policy), policy)
+                with open(policy, encoding="utf-8") as f:
+                    self.assertIn("policy:\n  allow_implicit_invocation: false", f.read())
+
     def test_no_dollar_digit(self):
         for path in SKILLS:
             for n, line in enumerate(body(path)[1].splitlines(), 1):

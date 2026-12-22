@@ -43,6 +43,16 @@ class GitGuard(unittest.TestCase):
     def on_branch(self, branch):
         git(self.repo, "checkout", "-q", "-B", branch)
 
+    def test_codex_payload_is_understood(self):
+        # Field names from OpenAI's Codex hooks docs (2026-12-22): a shell call arrives as tool_name "Bash".
+        def payload(command):
+            return json.dumps({"session_id": "s", "turn_id": "t", "transcript_path": None, "cwd": self.repo,
+                               "hook_event_name": "PreToolUse", "model": "gpt-6.2-sol",
+                               "permission_mode": "default", "tool_name": "Bash", "tool_use_id": "u",
+                               "tool_input": {"command": command}})
+        self.assertEqual(self.run_hook(None, raw=payload("git push origin staging")), 2)
+        self.assertEqual(self.run_hook(None, raw=payload("git status")), 0)
+
     # push
     def test_push_to_protected_branch_is_blocked(self):
         self.assertEqual(self.run_hook("git push origin staging"), 2)

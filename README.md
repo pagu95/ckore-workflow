@@ -2,7 +2,7 @@
 
 A set of Claude Code skills, hooks and a global `CLAUDE.md` that I use every day to design, build, review and hand off work. Every rule came from a measured session: what it cost, what went wrong, and the change that fixed it. The flow is in [WORKFLOW.md](WORKFLOW.md).
 
-It works in the Claude Code CLI and the desktop app.
+It works in the Claude Code CLI and the desktop app. Most of the skills can also be installed for [OpenAI Codex](#codex).
 
 | Skill | Use |
 |---|---|
@@ -62,6 +62,22 @@ The installer:
 1. Copy [profiles/TEMPLATE.md](profiles/TEMPLATE.md) to `~/.claude/profiles/<project>.md` and fill in what applies: environments, prod data access, base branch, commit format, sibling repos, risky areas. The skills read project facts from there, never from their own text.
 2. In a project, run `/ckore-guide` to see what each skill is for, or describe the task and let `CLAUDE.md`'s routing pick one.
 3. Besides the root `CLAUDE.md`, the skills read one `CLAUDE.md` per domain area, in the folder that holds that area's code. It lists the area's gotchas and its name pairs, each pairing the product's word with the word the code uses. You don't need to write these files up front, because `ckore-design` and `ckore-diagnose` add lines as you work. The area files replace a separate glossary file.
+
+## Codex
+
+```bash
+claude-workflow/install.sh --codex
+```
+
+This does the normal install, then sets up the same skills for OpenAI Codex. Both tools share the skill files, profiles and handoffs, so you can write a handoff in one and pick it up in the other. In Codex, start a skill with `$ckore-<name>`.
+
+- **Models.** The skills name Claude models. `~/.codex/ckore-models.conf` says which Codex model stands in for each: `strong` for planning and review, `worker` for building and searches. On first use Codex shows you the mapping. To change it, ask, or run `$ckore-codex-setup`. The installer creates this file once and never overwrites it.
+- **`~/.codex/AGENTS.md`.** Codex can't import a file, so the installer copies this repo's `CLAUDE.md` and a [Claude-to-Codex table](codex/TOOLS.md) into a marked block. Your own text around the block stays. Re-run the installer after a pull to refresh it.
+- **`~/.codex/agents/`.** Three custom agents: `helper`, `ckore-builder` and `ckore-reviewer`. An agent of yours with the same name is kept.
+- **`~/.codex/config.toml`.** Never edited. The installer prints the lines to add.
+- **Not in Codex:** `ckore-retro`, `ckore-context-trim`, `ckore-nightwatch` and `ckore-night-council`, which are built on Claude Code's transcripts and agents. Hooks are opt-in, and only [`git_guard`](hooks/README.md) is written up for Codex.
+
+The Codex setup follows OpenAI's docs as of 2026-12-22 and hasn't been run in a live Codex session yet.
 
 ## Modern Web Guidance
 

@@ -20,7 +20,7 @@ Don't install Hallmark into the project: it adds 7 MB and a `skills-lock.json`. 
 
 ## 2. Audit existing UI (default)
 
-1. Lint the **rendered page**, not component templates: a template alone can't see global styles and gives false failures. Use the build's static HTML and CSS (`dist`, `out`, `build`, whichever it writes; build first if missing). If the app renders on the client or server and writes no HTML, start the dev server with run_in_background, use `--url http://localhost:<port>/<route> --render` (needs puppeteer-core), and stop the server when done.
+1. Lint the **rendered page**, not component templates: a template alone can't see global styles and gives false failures. Use the build's static HTML and CSS (`dist`, `out` or whichever folder it writes; build first if missing). If the app renders on the client or server and writes no HTML, start the dev server with run_in_background, use `--url http://localhost:<port>/<route> --render` (needs puppeteer-core), and stop the server when done.
 2. Run `node ~/.claude/cache/hallmark/skills/hallmark/scripts/sloplint.mjs <built-file> --genre <genre> < /dev/null`. Genre: playful, modern-minimal, atmospheric or editorial; default `modern-minimal` for apps and SaaS, `editorial` for consumer and content sites. Add `--scope app` for dashboards, admin and tool screens, `--scope page` otherwise.
 3. Change nothing in the project. Make no commit and no PR from this skill.
 
