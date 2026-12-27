@@ -1,0 +1,12 @@
+#!/bin/sh
+# Run the tests before a push and stop it when one fails. Turn on once per clone (worktrees included):
+#   git config core.hooksPath .githooks
+# Skip it once with: git push --no-verify
+for py in python3 python; do
+  # The Microsoft Store's python3 placeholder is on PATH but doesn't run. </dev/null keeps git's list of refs.
+  if "$py" -c "" </dev/null >/dev/null 2>&1; then
+    exec "$py" -I tests/run_all.py --pre-push
+  fi
+done
+echo "pre-push: no working python3 or python on PATH, so the tests can't run" >&2
+exit 1

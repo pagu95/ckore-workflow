@@ -120,11 +120,18 @@ Costs and counts in the skills, `CLAUDE.md` and the hooks README were measured o
 ## Tests
 
 ```bash
-python -I -m unittest discover tests   # skill names, installer, Modern Web Guidance wiring, project-name parsing, leak check, worktree sweep
-python -I -m unittest discover hooks
-python -I -m unittest discover -s skills/ckore-handoff -p "test_*.py"   # transcript extract for /ckore-handoff --from
-node --test skills/ckore-night-council/test_batch.mjs   # the night council's batch runner
+python -I tests/run_all.py                   # every test file, several at a time (~1.5 min on Windows)
+python -I -m unittest discover hooks         # one folder
+node --test skills/ckore-night-council/test_batch.mjs
 ```
+
+To run them before every push, turn the hook on once per clone (it covers the clone's worktrees too):
+
+```bash
+git config core.hooksPath .githooks
+```
+
+A failing test stops the push. The slow installer tests run only when the push changes `install.sh`, `codex/`, those tests or the runner. `git push --no-verify` skips the hook once. GitHub runs every test file on Linux for each PR and each push to `main` (`.github/workflows/tests.yml`), except the leak check, which needs the private overlay and so runs only locally.
 
 ## Credits and licence
 
