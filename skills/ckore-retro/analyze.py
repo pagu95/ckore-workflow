@@ -1053,13 +1053,15 @@ REJECTED = ("dropped", "skipped")  # outcomes of a review finding that did not s
 
 def smell_records(path, days, now):
     """(records from the last `days`, malformed line count) from the log `ckore-review`
-    appends to; None when there is no log."""
+    appends to; None when there is no log. A skipped line is folded into the finding it repeats, so
+    each finding is one record; a skipped finding from before outcomes were logged is left out."""
     try:
         lines = open(path, encoding="utf-8").read().splitlines()
     except OSError:
         return None
     since = (now - datetime.timedelta(days=days)).date()
     records, bad = [], 0
+    finding = lambda d: [d.get(k) for k in ("repo", "branch", "smell", "file")]
     for line in filter(str.strip, lines):
         try:
             d = json.loads(line)
@@ -1068,9 +1070,18 @@ def smell_records(path, days, now):
         except (ValueError, KeyError, TypeError):
             bad += 1
             continue
-        if when >= since:
-            records.append(d)
-    return records, bad
+        if d.get("outcome") != "skipped":
+            records.append((when, d))
+            continue
+        for i in range(len(records) - 1, -1, -1):
+            first = records[i][1]
+            if finding(first) == finding(d) and first.get("outcome") not in REJECTED:
+                if first.get("outcome") == "confirmed":
+                    first["outcome"] = "skipped"
+                else:
+                    del records[i]
+                break
+    return [d for when, d in records if when >= since], bad
 
 
 def smell_summary(path, days, now):
@@ -1111,12 +1122,11 @@ def smell_files(path, days, now):
 
 
 def smell_rejections(path, days, now):
-    """[(smell, raised, dropped, skipped)], most raised first. A finding is logged once as confirmed or
-    dropped, and a confirmed one the user or the fixer then turned down gets a second, skipped line, so
-    raised = confirmed + dropped. Lines from before outcomes were logged are left out."""
+    """[(smell, raised, dropped, skipped)], most raised first; raised counts every finding with an
+    outcome, so findings from before outcomes were logged are left out."""
     records, _ = smell_records(path, days, now) or ([], 0)
     n = collections.Counter((d["smell"], d.get("outcome")) for d in records)
-    rows = [(s, n[s, "confirmed"] + n[s, "dropped"], n[s, "dropped"], n[s, "skipped"])
+    rows = [(s, n[s, "confirmed"] + n[s, "dropped"] + n[s, "skipped"], n[s, "dropped"], n[s, "skipped"])
             for s in {d["smell"] for d in records}]
     return sorted((r for r in rows if r[1]), key=lambda r: (-r[1], r[0]))
 

@@ -303,7 +303,8 @@ class SmellLog(unittest.TestCase):
     def test_dropped_and_skipped_lines_are_not_findings(self):
         path = self.log(dict(self.row("duplicated-logic", "a"), outcome="confirmed", file="src/x.ts"),
                         dict(self.row("duplicated-logic", "b"), outcome="dropped", file="src/x.ts"),
-                        dict(self.row("duplicated-logic", "a"), outcome="skipped", file="src/x.ts"))
+                        dict(self.row("duplicated-logic", "c"), outcome="confirmed", file="src/y.ts"),
+                        dict(self.row("duplicated-logic", "c"), outcome="skipped", file="src/y.ts"))
         rows, _ = analyze.smell_summary(path, 30, self.NOW)
         self.assertEqual(rows, [("duplicated-logic", 1, 1, False)])
         self.assertEqual(analyze.smell_files(path, 30, self.NOW), {"duplicated-logic": [("shop-web/src/x.ts", 1)]})
@@ -318,6 +319,20 @@ class SmellLog(unittest.TestCase):
                         self.row("mysterious-name", "a"))
         self.assertEqual(analyze.smell_rejections(path, 30, self.NOW),
                          [("duplicated-logic", 3, 1, 1), ("security", 1, 1, 0)])
+
+    def test_a_skip_of_a_line_from_before_outcomes_removes_it_and_stays_out_of_the_share(self):
+        path = self.log(self.row("duplicated-logic", "a"),
+                        dict(self.row("duplicated-logic", "a"), outcome="skipped"),
+                        dict(self.row("duplicated-logic", "b"), outcome="dropped"))
+        self.assertEqual(analyze.smell_summary(path, 30, self.NOW), ([], 0))
+        self.assertEqual(analyze.smell_rejections(path, 30, self.NOW), [("duplicated-logic", 1, 1, 0)])
+
+    def test_a_skip_belongs_to_the_date_and_file_of_its_finding(self):
+        path = self.log(dict(self.row("security", "a", date="2026-10-01"), outcome="confirmed", file="src/x.ts"),
+                        dict(self.row("security", "a"), outcome="confirmed", file="src/y.ts"),
+                        dict(self.row("security", "a"), outcome="skipped", file="src/x.ts"))
+        self.assertEqual(analyze.smell_summary(path, 30, self.NOW), ([("security", 1, 1, False)], 0))
+        self.assertEqual(analyze.smell_rejections(path, 30, self.NOW), [("security", 1, 0, 0)])
 
     def test_report_shows_the_rejection_share(self):
         today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
