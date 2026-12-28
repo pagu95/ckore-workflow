@@ -35,6 +35,7 @@ Treat the open decisions as a tree. The **frontier** is every decision whose pre
 
 - Word each question so that "yes" accepts your recommendation. The user replies "1 yes, 2 no: X, 3 yes".
 - Round 1 covers **expected end state** and **done when**, unless the user already gave them. Without them one design grew for ~12 USD before shrinking to a +29/−1 fix (2026-10-12, L4).
+- For a feature, round 1 also asks for the **goal behind the request**, unless the user gave it: what should someone be able to do or decide once this exists? Word it as a verb with your best guess as the recommendation ("so staff stop double-booking tables", not "a bookings page"). Skip it for small changes. From Felix Rieseberg's essay "How to be more ambitious".
 - Add nothing between the questions: no preamble, no recap.
 - When the change has a user-facing flow, add: "**Acceptance proof with `ckore-prove`?** Costs about 60–150k tokens (~1–4 USD) for 3–5 scenarios; re-runs are cheap." → no, unless it's a UI change or user flow. The answer goes into done-when as "Acceptance proof: yes/no". It's optional, never a gate.
 - A question that depends on an unanswered one, or on a running lookup, waits for a later round. Ask the rest now.
@@ -51,7 +52,7 @@ Once the frontier is mostly settled and there is a real choice, show **2–3 app
 **B** — …
 ```
 
-When you show options, one of them is the **smallest change that meets "done when"**. Ask before any approach that adds queues, locks, jobs, tables, collections or new services. Follow existing patterns in the repo. Fix existing problems only where they block this work, with no unrelated refactors.
+When you show options, one of them is the **smallest change that meets "done when"**. If the goal behind the request could be reached better by something other than what was asked for, one approach may be that. Say plainly that it departs from the request, and never recommend it only because it is bigger. Ask before any approach that adds queues, locks, jobs, tables, collections or new services. Follow existing patterns in the repo. Fix existing problems only where they block this work, with no unrelated refactors.
 
 When the choice is creative (a product, feature or game name, not a code identifier; player- or user-facing copy; a look; a game mechanic or feature idea):
 

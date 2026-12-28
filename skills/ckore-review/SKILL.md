@@ -103,7 +103,7 @@ A subagent's report is a claim. Open each `file:line` it cites and confirm it be
 Merge danger: <two-way|one-way> / <local|shared: readers> / <skim|read it all>
 ```
 
-Then log each confirmed Standards finding for `ckore-retro --smells`: append one line per finding to `~/.claude/retro/smells.jsonl` (create the folder if needed), `{"date": "<YYYY-MM-DD>", "repo": "<repo folder name>", "branch": "<branch>", "smell": "<id from the checklist>", "kind": "hard|judgement", "file": "<repo-relative path, no :line>", "model": "<id from the Standards agent's last line>", "effort": "<the effort you passed>"}` (L32); a finding in several files logs one line per file. The file is machine-local; never copy it into a repo. Skip the log when re-reviewing the same unchanged diff.
+Then log every Standards finding for `ckore-retro --smells`, the ones you dropped too: append one line per finding to `~/.claude/retro/smells.jsonl` (create the folder if needed), `{"date": "<YYYY-MM-DD>", "repo": "<repo folder name>", "branch": "<branch>", "smell": "<id from the checklist>", "kind": "hard|judgement", "outcome": "confirmed|dropped", "reason": "<dropped only: what you checked that refutes it, ≤15 words>", "file": "<repo-relative path, no :line>", "model": "<id from the Standards agent's last line>", "effort": "<the effort you passed>"}` (L32); a finding in several files logs one line per file. Write one JSON object per line, each ending in a newline. The file is machine-local; never copy it into a repo. Skip the log when re-reviewing the same unchanged diff.
 
 Keep the two axes separate and don't rerank across them. Leave out empty sections and anything a linter already enforces. Don't post the review on the PR.
 
@@ -114,6 +114,7 @@ Keep the two axes separate and don't rerank across them. Leave out empty section
 - **Clear up first.** If any finding is unclear, ask about it before fixing any of them.
 - **Check real usage.** Before building something a finding asks for, grep for how the code is actually used. If nothing calls it, the answer is "remove it" or "skip", not "build it properly".
 - **Push back with evidence** when a finding is wrong.
+- **Log what you skip.** When a confirmed Standards finding from our review isn't fixed (the user declined it, or it proved wrong), append each of its log lines again (one per file, same repo, branch, smell and file) with `"outcome": "skipped"` and the `reason`. One that is only postponed is not skipped.
 - **Fix one at a time:** blocking first, simple next, complex last. Test after each one.
 - **Keep replies short.** No "You're right!" and no thanks; state the fix in one line. On GitHub, reply inside the comment thread, not as a new top-level comment.
 

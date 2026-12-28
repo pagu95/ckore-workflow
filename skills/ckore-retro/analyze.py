@@ -1048,17 +1048,20 @@ def models(days, exclude, P, pnote):
 
 
 SMELL_LOG = os.path.expanduser("~/.claude/retro/smells.jsonl")
+REJECTED = ("dropped", "skipped")  # outcomes of a review finding that did not stand
 
 
 def smell_records(path, days, now):
     """(records from the last `days`, malformed line count) from the log `ckore-review`
-    appends to; None when there is no log."""
+    appends to; None when there is no log. A skipped line is folded into the finding it repeats, so
+    each finding is one record; a skipped finding from before outcomes were logged is left out."""
     try:
         lines = open(path, encoding="utf-8").read().splitlines()
     except OSError:
         return None
     since = (now - datetime.timedelta(days=days)).date()
     records, bad = [], 0
+    finding = lambda d: [d.get(k) for k in ("repo", "branch", "smell", "file")]
     for line in filter(str.strip, lines):
         try:
             d = json.loads(line)
@@ -1067,9 +1070,18 @@ def smell_records(path, days, now):
         except (ValueError, KeyError, TypeError):
             bad += 1
             continue
-        if when >= since:
-            records.append(d)
-    return records, bad
+        if d.get("outcome") != "skipped":
+            records.append((when, d))
+            continue
+        for i in range(len(records) - 1, -1, -1):
+            first = records[i][1]
+            if finding(first) == finding(d) and first.get("outcome") not in REJECTED:
+                if first.get("outcome") == "confirmed":
+                    first["outcome"] = "skipped"
+                else:
+                    del records[i]
+                break
+    return [d for when, d in records if when >= since], bad
 
 
 def smell_summary(path, days, now):
@@ -1079,6 +1091,7 @@ def smell_summary(path, days, now):
     if got is None:
         return None
     records, bad = got
+    records = [d for d in records if d.get("outcome") not in REJECTED]
     found, branches = collections.Counter(), collections.defaultdict(set)
     for d in records:
         found[d["smell"]] += 1
@@ -1094,6 +1107,8 @@ def smell_files(path, days, now):
     records, _ = smell_records(path, days, now) or ([], 0)
     seen = collections.defaultdict(set)
     for d in records:
+        if d.get("outcome") in REJECTED:
+            continue
         files = d.get("file")
         for f in files if isinstance(files, list) else [files]:
             if isinstance(f, str) and f.strip():
@@ -1104,6 +1119,16 @@ def smell_files(path, days, now):
     for (smell, label), b in sorted(seen.items(), key=lambda x: (-len(x[1]), x[0])):
         out[smell].append((label, len(b)))
     return dict(out)
+
+
+def smell_rejections(path, days, now):
+    """[(smell, raised, dropped, skipped)], most raised first; raised counts every finding with an
+    outcome, so findings from before outcomes were logged are left out."""
+    records, _ = smell_records(path, days, now) or ([], 0)
+    n = collections.Counter((d["smell"], d.get("outcome")) for d in records)
+    rows = [(s, n[s, "confirmed"] + n[s, "dropped"] + n[s, "skipped"], n[s, "dropped"], n[s, "skipped"])
+            for s in {d["smell"] for d in records}]
+    return sorted((r for r in rows if r[1]), key=lambda r: (-r[1], r[0]))
 
 
 def smells(days):
@@ -1126,6 +1151,15 @@ def smells(days):
         print("Where the 2+ branch smells were found (file: branches):")
         for s, top in hot:
             print(f"- {s}: " + ", ".join(f"{f}: {b}" for f, b in top))
+    rejections = smell_rejections(SMELL_LOG, days, now)
+    if rejections:
+        print()
+        print("Rejected findings (only lines logged with an outcome):")
+        print()
+        print("| smell | raised | dropped | skipped | rejected |")
+        print("|---|---:|---:|---:|---:|")
+        for s, raised, dropped, skipped in rejections:
+            print(f"| {s} | {raised} | {dropped} | {skipped} | {(dropped + skipped) / raised:.0%} |")
     if bad:
         print()
         print(f"skipped {bad} malformed line(s)")
