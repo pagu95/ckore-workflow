@@ -264,11 +264,29 @@ def _clear_readonly(func, path, _exc):
     func(path)
 
 
+def drop_junctions(path):
+    """Remove every Windows junction under path, leaving what it points to. `git worktree remove` follows
+    them: one node_modules shared with the main checkout would be emptied for every worktree."""
+    def stop(exc):  # an unread folder could hide a junction, so don't go on to the removal
+        raise exc
+
+    for folder, dirs, _ in os.walk(path, onerror=stop):
+        for name in list(dirs):
+            full = os.path.join(folder, name)
+            if os.path.isjunction(full):
+                os.rmdir(full)  # on a junction this removes the link only
+                dirs.remove(name)
+
+
 def remove_row(row, force=False):
     """Remove one row. Returns None on success, else the reason it failed."""
     path = row["path"]
     try:
         if row["kind"] == "worktree":
+            # Without force git refuses a dirty worktree, so leave that one as it is.
+            code, dirty, _ = run_git(path, "status", "--porcelain")
+            if force or (code == 0 and not dirty):
+                drop_junctions(path)
             args = ["worktree", "remove"] + (["--force"] if force else []) + [path]
             code, _, err = run_git(row["repo_path"], *args)
             if code:

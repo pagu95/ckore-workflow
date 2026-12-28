@@ -30,6 +30,8 @@ What it removes without asking:
 
 Ignored files (`node_modules`, build output, a local `.env` copy) go with a removed worktree. That is where the space is, and git does not count them as changes.
 
+A junction inside a worktree (often `node_modules`, shared with the main checkout) is unlinked first. `git worktree remove` follows it on Windows and empties the real folder, so never run that by hand on a worktree that has one.
+
 What it never does: delete a branch, push, commit, force, or touch a worktree whose git state or changed files moved in the last 2 hours (another session may be working there).
 
 ## 2. Show the result and ask once
