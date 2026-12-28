@@ -407,6 +407,14 @@ class Junctions(SweepCase):
         self.assertEqual(len(self.remove([path])["failed"]), 1)
         self.assertTrue(os.path.isjunction(link))
 
+    def test_a_link_comes_back_when_git_refuses_for_another_reason(self):
+        path = self.add_worktree("wf_broken")
+        link = self.link(path, "node_modules")
+        os.remove(os.path.join(path, ".git"))  # git: "validation failed, cannot remove working tree"
+        self.assertEqual(len(self.remove([], force=[path])["failed"]), 1)
+        self.assertTrue(os.path.isjunction(link))
+        self.assertTrue(os.path.exists(os.path.join(link, "pkg", "index.js")))
+
     def test_a_forced_leftover_folder_goes_and_the_shared_folder_stays(self):
         path = os.path.join(self.repo, ".claude", "worktrees", "merge-1")
         self.link(path, "node_modules")
