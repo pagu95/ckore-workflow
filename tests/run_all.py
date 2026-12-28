@@ -20,6 +20,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 SLOW = "tests/test_install.py"  # runs install.sh once or more per test, so it is split up
 SLOW_INPUTS = ("install.sh", "codex/", SLOW, "tests/run_all.py")
+CODE = ("codex", "hooks", "skills", "tests")  # a new file here can be used by a test before it is committed
 TESTS_PER_JOB = 3
 JOB_TIMEOUT = 300
 WORKERS = max(2, min(8, (os.cpu_count() or 2) // 2))
@@ -47,7 +48,9 @@ def slow_file_needed(refs):
     try:
         for _, sha, remote in refs:
             base = git("merge-base", "origin/main", sha).strip() if set(remote) == {"0"} else remote
-            if any(f.startswith(SLOW_INPUTS) for f in git("diff", "--name-only", "-z", base, sha).split("\0")):
+            # --no-renames: a file moved out of codex/ must be listed under its old path too
+            changed = git("diff", "--name-only", "--no-renames", "-z", base, sha).split("\0")
+            if any(f.startswith(SLOW_INPUTS) for f in changed):
                 return True
         return False
     except RuntimeError:
@@ -58,9 +61,10 @@ def warn_when_testing_something_else(refs):
     """The tests read the files in this folder, which may not be what is being pushed."""
     head = git("rev-parse", "HEAD").strip()
     for ref, sha, _ in refs:
-        if sha != head:
+        if git("rev-parse", sha + "^{commit}").strip() != head:  # an annotated tag has its own sha
             print(f"warning: {ref.replace('refs/heads/', '')} isn't checked out here; testing this folder instead")
-    if git("status", "--porcelain", "--untracked-files=no").strip():
+    if (git("status", "--porcelain", "--untracked-files=no").strip()
+            or git("ls-files", "--others", "--exclude-standard", "--", *CODE).strip()):
         print("warning: uncommitted changes in this folder are part of what is tested, but not of the push")
 
 
@@ -91,7 +95,9 @@ def run(job):
         ok, out = False, f"no result after {JOB_TIMEOUT}s"
     if ok and re.search(r"^Ran 0 tests", out, re.M):  # Python before 3.12 exits 0 for this
         ok = False
-    print(f"{'ok  ' if ok else 'FAIL'} {time.time() - start:5.1f}s  {label}", flush=True)
+    skipped = re.search(r"^OK \(.*?skipped=(\d+)", out, re.M)
+    note = f" ({skipped[1]} skipped)" if skipped else ""
+    print(f"{'ok  ' if ok else 'FAIL'} {time.time() - start:5.1f}s  {label}{note}", flush=True)
     return label, ok, out
 
 

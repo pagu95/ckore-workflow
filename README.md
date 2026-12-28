@@ -125,7 +125,7 @@ python -I -m unittest discover hooks         # one folder
 node --test skills/ckore-night-council/test_batch.mjs
 ```
 
-To run them before every push, turn the hook on once per clone (it covers the clone's worktrees too):
+To run them before every push, turn the hook on once per clone. It covers the clone's worktrees too, once their branch contains `.githooks/`:
 
 ```bash
 git config core.hooksPath .githooks
