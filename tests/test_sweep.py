@@ -356,6 +356,73 @@ class Remove(SweepCase):
         self.assertFalse(os.path.exists(d))
 
 
+@unittest.skipUnless(os.name == "nt", "junctions exist only on Windows")
+class Junctions(SweepCase):
+    """Worktrees often share the main checkout's node_modules through a junction. `git worktree remove`
+    follows it and empties the real folder, so the link has to go first."""
+
+    def setUp(self):
+        super().setUp()
+        self.shared = os.path.join(self.repo, "node_modules")
+        os.makedirs(os.path.join(self.shared, "pkg"))
+        self.real_file = os.path.join(self.shared, "pkg", "index.js")
+        with open(self.real_file, "w") as f:
+            f.write("x")
+        with open(os.path.join(self.repo, ".gitignore"), "w") as f:
+            f.write("node_modules/\n")
+        git(self.repo, "add", ".gitignore")
+        git(self.repo, "commit", "-q", "-m", "ignore")
+
+    def link(self, *parts):
+        import _winapi
+        path = os.path.join(*parts)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        _winapi.CreateJunction(self.shared, path)
+        return path
+
+    def remove(self, paths, force=()):
+        return sweep.remove(self.root, paths, force=force, now=self.later, pr_lookup=self.lookup)
+
+    def test_a_safe_worktree_goes_and_the_shared_folder_stays(self):
+        path = self.add_worktree("wf_1")
+        self.link(path, "node_modules")
+        self.apply()
+        self.assertFalse(os.path.exists(path))
+        self.assertTrue(os.path.exists(self.real_file))
+
+    def test_a_forced_worktree_with_a_nested_link_goes_and_the_shared_folder_stays(self):
+        path = self.add_worktree("wf_2")
+        self.link(path, "packages", "app", "node_modules")
+        with open(os.path.join(path, "out.log"), "w") as f:
+            f.write("x")
+        self.assertEqual(len(self.remove([], force=[path])["removed"]), 1)
+        self.assertFalse(os.path.exists(path))
+        self.assertTrue(os.path.exists(self.real_file))
+
+    def test_a_refused_worktree_keeps_its_link(self):
+        path = self.add_worktree("wf_dirty")
+        link = self.link(path, "node_modules")
+        with open(os.path.join(path, "out.log"), "w") as f:
+            f.write("x")
+        self.assertEqual(len(self.remove([path])["failed"]), 1)
+        self.assertTrue(os.path.isjunction(link))
+
+    def test_a_link_comes_back_when_git_refuses_for_another_reason(self):
+        path = self.add_worktree("wf_broken")
+        link = self.link(path, "node_modules")
+        os.remove(os.path.join(path, ".git"))  # git: "validation failed, cannot remove working tree"
+        self.assertEqual(len(self.remove([], force=[path])["failed"]), 1)
+        self.assertTrue(os.path.isjunction(link))
+        self.assertTrue(os.path.exists(os.path.join(link, "pkg", "index.js")))
+
+    def test_a_forced_leftover_folder_goes_and_the_shared_folder_stays(self):
+        path = os.path.join(self.repo, ".claude", "worktrees", "merge-1")
+        self.link(path, "node_modules")
+        self.assertEqual(len(self.remove([], force=[path])["removed"]), 1)
+        self.assertFalse(os.path.exists(path))
+        self.assertTrue(os.path.exists(self.real_file))
+
+
 class CommandLine(SweepCase):
     def run_main(self, *args):
         out = io.StringIO()

@@ -264,15 +264,58 @@ def _clear_readonly(func, path, _exc):
     func(path)
 
 
+def drop_junctions(path, dropped):
+    """Remove every Windows junction under path, leaving what it points to, and note each in dropped as
+    link -> target. `git worktree remove` follows them: one node_modules shared with the main checkout
+    would be emptied for every worktree."""
+    if os.name != "nt":
+        return
+
+    def stop(exc):  # an unread folder could hide a junction, so don't go on to the removal
+        raise exc
+
+    for folder, dirs, _ in os.walk(path, onerror=stop):
+        for name in list(dirs):
+            full = os.path.join(folder, name)
+            if os.path.isjunction(full):
+                target = os.readlink(full)
+                os.rmdir(full)  # on a junction this removes the link only
+                dropped[full] = target
+                dirs.remove(name)
+
+
+def restore_junctions(dropped):
+    """Put links back where the worktree is still there, because git refused or failed to remove it."""
+    for link, target in dropped.items():
+        if os.path.isdir(os.path.dirname(link)) and not os.path.lexists(link):
+            import _winapi
+            if target[:4] == "\\\\?\\" and target[5:6] == ":":
+                target = target[4:]
+            _winapi.CreateJunction(target, link)
+
+
+def remove_worktree(row, force):
+    path, dropped = row["path"], {}
+    try:
+        # Without force git refuses a dirty worktree, so leave that one as it is.
+        code, dirty, _ = run_git(path, "status", "--porcelain")
+        if force or (code == 0 and not dirty):
+            drop_junctions(path, dropped)
+        args = ["worktree", "remove"] + (["--force"] if force else []) + [path]
+        code, _, err = run_git(row["repo_path"], *args)
+        return last_line(err) if code else None
+    finally:
+        restore_junctions(dropped)
+
+
 def remove_row(row, force=False):
     """Remove one row. Returns None on success, else the reason it failed."""
     path = row["path"]
     try:
         if row["kind"] == "worktree":
-            args = ["worktree", "remove"] + (["--force"] if force else []) + [path]
-            code, _, err = run_git(row["repo_path"], *args)
-            if code:
-                return last_line(err)
+            error = remove_worktree(row, force)
+            if error:
+                return error
         elif row["kind"] == "leftover":
             if force:
                 shutil.rmtree(path, onexc=_clear_readonly)
