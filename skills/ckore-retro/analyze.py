@@ -1048,6 +1048,7 @@ def models(days, exclude, P, pnote):
 
 
 SMELL_LOG = os.path.expanduser("~/.claude/retro/smells.jsonl")
+REJECTED = ("dropped", "skipped")  # outcomes of a review finding that did not stand
 
 
 def smell_records(path, days, now):
@@ -1079,6 +1080,7 @@ def smell_summary(path, days, now):
     if got is None:
         return None
     records, bad = got
+    records = [d for d in records if d.get("outcome") not in REJECTED]
     found, branches = collections.Counter(), collections.defaultdict(set)
     for d in records:
         found[d["smell"]] += 1
@@ -1094,6 +1096,8 @@ def smell_files(path, days, now):
     records, _ = smell_records(path, days, now) or ([], 0)
     seen = collections.defaultdict(set)
     for d in records:
+        if d.get("outcome") in REJECTED:
+            continue
         files = d.get("file")
         for f in files if isinstance(files, list) else [files]:
             if isinstance(f, str) and f.strip():
@@ -1104,6 +1108,17 @@ def smell_files(path, days, now):
     for (smell, label), b in sorted(seen.items(), key=lambda x: (-len(x[1]), x[0])):
         out[smell].append((label, len(b)))
     return dict(out)
+
+
+def smell_rejections(path, days, now):
+    """[(smell, raised, dropped, skipped)], most raised first. A finding is logged once as confirmed or
+    dropped, and a confirmed one the user or the fixer then turned down gets a second, skipped line, so
+    raised = confirmed + dropped. Lines from before outcomes were logged are left out."""
+    records, _ = smell_records(path, days, now) or ([], 0)
+    n = collections.Counter((d["smell"], d.get("outcome")) for d in records)
+    rows = [(s, n[s, "confirmed"] + n[s, "dropped"], n[s, "dropped"], n[s, "skipped"])
+            for s in {d["smell"] for d in records}]
+    return sorted((r for r in rows if r[1]), key=lambda r: (-r[1], r[0]))
 
 
 def smells(days):
@@ -1126,6 +1141,15 @@ def smells(days):
         print("Where the 2+ branch smells were found (file: branches):")
         for s, top in hot:
             print(f"- {s}: " + ", ".join(f"{f}: {b}" for f, b in top))
+    rejections = smell_rejections(SMELL_LOG, days, now)
+    if rejections:
+        print()
+        print("Rejected findings (only lines logged with an outcome):")
+        print()
+        print("| smell | raised | dropped | skipped | rejected |")
+        print("|---|---:|---:|---:|---:|")
+        for s, raised, dropped, skipped in rejections:
+            print(f"| {s} | {raised} | {dropped} | {skipped} | {(dropped + skipped) / raised:.0%} |")
     if bad:
         print()
         print(f"skipped {bad} malformed line(s)")
