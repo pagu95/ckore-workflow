@@ -38,7 +38,7 @@ A failed download exits with code 2 and a `DOWNLOAD_FAILED: <reason>` line, and 
    A `[frame MM:SS, face: ...]` line is mostly one face, usually a talking head: skip it in talks and tutorials. Open it in reels and Shorts, where captions and graphics are burned in over the face. The mark comes from OpenCV's face detector and can be wrong both ways.
 3. **Over ~20 minutes:** send the reading to a subagent (`model: sonnet`) with the run folder, the mode and its template below. It returns only the result, so the transcript never enters this session.
 
-Be straight about the limits: Whisper mishears names and jargon, and frames are samples. Say "not visible in the frames" instead of guessing. Quote only a few words at a time; summarise, don't paste the transcript back.
+Be straight about the limits: Whisper mishears names and jargon, and frames are samples. Say "not visible in the frames" instead of guessing; only **steps** may fill a gap, marked `(guessed)`. Quote only a few words at a time; summarise, don't paste the transcript back.
 
 ## 4. Modes
 
