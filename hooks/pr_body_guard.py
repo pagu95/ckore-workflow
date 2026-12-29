@@ -12,6 +12,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I drops the script dir
+from shell_segments import windows_path  # noqa: E402
+
 CREATE = re.compile(r"(?:^|[;&|(\n])\s*gh\s+pr\s+create\b")  # a command, not a mention
 LINE = re.compile(r"merge danger:", re.I)
 BODY_FILE = re.compile(r"(?:--body-file|-F)[\s=]+(?:\"([^\"]+)\"|'([^']+)'|(\S+))")
@@ -25,7 +28,7 @@ def body_file_has_line(command, cwd, start):
     if path == "-":
         return False
     try:
-        with open(os.path.join(cwd, path), encoding="utf-8") as f:
+        with open(os.path.join(cwd, windows_path(path)), encoding="utf-8") as f:
             return bool(LINE.search(f.read()))
     except OSError:
         return False

@@ -7,6 +7,9 @@ import tempfile
 import unittest
 
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pr_body_guard.py")
+sys.path.insert(0, os.path.dirname(HOOK))
+from shell_segments import windows_path  # noqa: E402
+
 LINE = "Merge danger: two-way / local / skim"
 
 
@@ -43,6 +46,23 @@ class PrBodyGuard(unittest.TestCase):
                 f.write("Summary\n")
             self.assertEqual(run(shell(f'gh pr create --title x --body-file "{good}"')), 0)
             self.assertEqual(run(shell(f'gh pr create --title x -F "{bad}"')), 2)
+
+    def test_git_bash_paths_become_windows_paths(self):
+        for given, want in (("/d/a b/body.md", "d:/a b/body.md"), ("/tmp/body.md", "T:/temp/body.md"),
+                            ("C:/x/body.md", "C:/x/body.md"), ("docs/body.md", "docs/body.md"),
+                            ("/code/body.md", "/code/body.md")):
+            self.assertEqual(windows_path(given, True, "T:/temp"), want)
+        self.assertEqual(windows_path("/d/body.md", False), "/d/body.md")
+
+    @unittest.skipUnless(os.name == "nt", "Git Bash paths exist on Windows only")
+    def test_body_file_with_a_git_bash_path(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name, text, code in (("good.md", LINE + "\n", 0), ("bad.md", "Summary\n", 2)):
+                with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+                full = os.path.join(d, name).replace("\\", "/")
+                drive = f"/{full[0].lower()}{full[2:]}"
+                self.assertEqual(run(shell(f'gh pr create --title x --body-file "{drive}"')), code)
 
     def test_commit_dash_F_before_create_is_not_the_body_file(self):
         with tempfile.TemporaryDirectory() as d:

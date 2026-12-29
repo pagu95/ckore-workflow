@@ -48,7 +48,7 @@ Before you theorise, have **one command** that you've already run, that takes se
 
 Special cases:
 - **Intermittent bug.** Don't hunt for a clean repro. Raise the reproduction rate instead: loop it 100 times, run it in parallel, narrow the timing, inject sleeps. Keep going until it fails often enough to debug.
-- **Slow path.** Take a baseline measurement first (timing, the query plan or `ckore-explain`), then bisect. Don't add logs. Before you report a speedup or act on a number (from poteto's `benchmark-checklist`): run each side at least 5 times, alternating A, B, A, B, and give the median and range; count errors, since failures are often fast; prove the work ran inside the timed region; name the limiter; and give the change as a share of the end-to-end path the user waits on. A gap smaller than the run-to-run range is no difference.
+- **Slow path.** Take a baseline measurement first (timing, the query plan from the database's `explain`), then bisect. Don't add logs. Before you report a speedup or act on a number (from poteto's `benchmark-checklist`): run each side at least 5 times, alternating A, B, A, B, and give the median and range; count errors, since failures are often fast; prove the work ran inside the timed region; name the limiter; and give the change as a share of the end-to-end path the user waits on. A gap smaller than the run-to-run range is no difference.
 
 If you can't build a loop, stop. Say what you tried, and ask for access, a captured artifact, or permission to add temporary logging. **No red command, no hypotheses.**
 

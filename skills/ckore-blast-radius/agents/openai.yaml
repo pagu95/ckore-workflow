@@ -1,3 +1,0 @@
-# Codex's form of disable-model-invocation: only the user starts this skill.
-policy:
-  allow_implicit_invocation: false
