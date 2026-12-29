@@ -57,7 +57,7 @@ Add this to both prompts:
   - shared state: globals or env the change mutates, or a default option or argument it changes
   - order: a side effect, callback or hook that no longer fires, or fires in a different order, around an early return or a throw
   - guards: an existing condition widened or narrowed beyond what the task needs
-- **UI** (`legacy-web`, `ui-motion`, `ui-craft`), only when the diff touches markup, templates, CSS or client JS (if unsure, it does). Give the agent the absolute path of `UI-CHECKLIST.md` in this skill's folder and tell it to read that file and apply it. Don't read it yourself.
+- **UI** (`legacy-web`, `ui-motion`, `ui-craft`), only when the diff touches markup, templates, CSS or client JS (if unsure, it does). The Standards reviewer reads `~/.claude/skills/ckore-review/UI-CHECKLIST.md` and applies it. If that's you, read it now. If you are spawning that agent, don't read the file: pass its path, the guide ids the spec names and the profile's "Browser support".
 - **Smells.** Always label these "possible X", never as hard violations:
   - duplicated logic (`duplicated-logic`)
   - speculative generality, plus validators, guards or parsers beyond what the spec needs (`speculative-generality`)
