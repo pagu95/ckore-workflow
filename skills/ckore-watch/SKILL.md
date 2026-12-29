@@ -45,9 +45,9 @@ Be straight about the limits: Whisper mishears names and jargon, and frames are 
 Pick the mode from what the user asked; **discuss** when they didn't say. Every point carries a timestamp so the user can check it.
 
 - **discuss**: who made it and what it claims, 3–6 bullets, then your take. When it states facts (numbers, releases, "free", "better than"), check the important ones on the web and say which hold.
-- **steps**: numbered steps, each `[MM:SS] action`, with the exact command, setting or value and the frame that shows it. Flag what is shown but never said, and steps the video skips.
+- **steps**: numbered steps, each `[MM:SS] action`, with the exact command, setting or value and the frame that shows it. End each step with where it came from: `(said)`, `(shown)` for on screen only, `(said + shown)`, or `(guessed)` for a gap you filled because the video skips it. If speech and screen disagree, give both and mark it `(conflict)`. Use `(shown)` only for a frame you opened. After the list, name the guessed and conflicting steps to check first.
 - **meeting**: decisions; action items as `owner – task – due (if said) – [MM:SS] – "few-word quote"`; open questions; a 3-line summary. Name an owner only if the recording names one, otherwise "owner: not said".
-- **skill**: what the video teaches as a repeatable procedure (trigger, steps, gotchas), then hand it to `ckore-design` as the starting idea. Credit the video's author in the skill.
+- **skill**: what the video teaches as a repeatable procedure (trigger, steps labelled as in **steps**, gotchas), then hand it to `ckore-design` as the starting idea. Credit the video's author in the skill.
 
 ## Disk
 
