@@ -7,7 +7,7 @@ allowed-tools: Bash(git branch --show-current) Bash(git symbolic-ref --short ref
 
 # Review
 
-Built on Matt Pocock's two-axis `code-review`, with parts of superpowers `requesting-code-review`, `receiving-code-review` and `verification-before-completion`, the built-in `security-review`, pstack's principles, one rule from DietrichGebert's ponytail, one check from Julius Brussee's caveman and the quiet-regression checks from Garry Tan's gstack. The front-end craft checks and the UI audit (step 6) come from a trial of pbakaus's impeccable, rewritten here. It has a fixed budget: **two subagents, one pass, a short report**. Don't spawn more agents, and don't re-run the review unless code changed since the last one.
+Built on Matt Pocock's two-axis `code-review`, with parts of superpowers `requesting-code-review`, `receiving-code-review` and `verification-before-completion`, the built-in `security-review`, pstack's principles, one rule from DietrichGebert's ponytail, one check from Julius Brussee's caveman and the quiet-regression checks from Garry Tan's gstack. It has a fixed budget: **two subagents, one pass, a short report**. Don't spawn more agents, and don't re-run the review unless code changed since the last one.
 
 **Profile.** Read the active profile in `~/.claude/profiles/`. Its sections "Branches and commits" and "Data store risks" fill in the specifics below. If no profile matches, use the project's CLAUDE.md.
 
@@ -57,19 +57,7 @@ Add this to both prompts:
   - shared state: globals or env the change mutates, or a default option or argument it changes
   - order: a side effect, callback or hook that no longer fires, or fires in a different order, around an early return or a throw
   - guards: an existing condition widened or narrowed beyond what the task needs
-- **Modern web** (`legacy-web`), only when the diff touches UI, CSS or client JS. Judge by the guides the spec names (`npx -y modern-web-guidance@latest retrieve "<ids>"`; no ids: `search "<2–5 word capability>"` first) and the profile's "Browser support" (default: Baseline Widely available); label these "possible" unless a repo rule makes them hard:
-  - a legacy pattern a guide covers
-  - a feature that isn't Widely available, used without the guide's fallback
-  - a native element (`<dialog>`, popover, `<details>`) re-implemented by hand
-  - Optional: `npx -y modern-web-guidance@latest legacy-scan <file> --json` on each changed frontend file, never the whole repo. A scan finding is a claim: report it only when its `keepWhen`/`dropWhen` rubric and the surrounding code agree.
-- **Motion** (`ui-motion`), only when the diff animates something (a `transition`, `@keyframes`, `@starting-style`, or a menu or overlay that opens and closes): the checks in the `ckore-motion` skill's step 5 (`~/.claude/skills/ckore-motion/SKILL.md`), labelled "possible" unless a rule is plainly broken.
-- **Front-end craft** (`ui-craft`), only when the diff changes markup or CSS. A brand rule or the spec overrides any line here.
-  - Contrast is computed, never judged by eye. For each text and background pair the diff sets, work out the WCAG ratio from the CSS values. Include button text, placeholders, small labels and the lightest stop of any gradient behind text. Below 4.5:1 for body text, or 3:1 for large text and control borders, is hard.
-  - Every field a user types in or picks from has a visible label tied to it, by `<label>` or `aria-labelledby`. A placeholder is not a label (hard).
-  - A message that appears after submit, error or success, sits in a `role="status"` or `aria-live` region, so a screen reader announces it. `aria-describedby` alone doesn't announce it (hard).
-  - The page has one `<main>` (possible).
-  - Template patterns (possible): a small-caps label above every heading, gradient-filled headline text, emoji used as icons, 01/02/03 step numbers, a grid of same-size icon cards, a coloured side bar on a callout.
-  - Sample data in a mockup or chart says it is sample data (possible).
+- **UI** (`legacy-web`, `ui-motion`, `ui-craft`), only when the diff touches markup, templates, CSS or client JS (if unsure, it does). Give the agent the absolute path of `UI-CHECKLIST.md` in this skill's folder and tell it to read that file and apply it. Don't read it yourself.
 - **Smells.** Always label these "possible X", never as hard violations:
   - duplicated logic (`duplicated-logic`)
   - speculative generality, plus validators, guards or parsers beyond what the spec needs (`speculative-generality`)
@@ -120,32 +108,4 @@ Keep the two axes separate and don't rerank across them. Leave out empty section
 
 ## 6. Optional UI audit
 
-Run it when the user asks, or offer it once when the branch adds a public page. It checks the rendered page, which the diff review can't see. Do it yourself after step 4, not as a third agent. Open the page in the browser pane at 375 px and 1440 px wide and look at every screenshot.
-
-Score five dimensions from 0 (broken) to 4 (nothing to fix):
-
-1. Accessibility: the `ui-craft` checks above, plus keyboard focus you can see and touch targets of at least 24 px.
-2. Performance: font weights and files loaded, image sizes, effects that repaint the whole page on scroll.
-3. Theming: colours and spacing come from tokens, not hard-coded values.
-4. Responsive: no sideways scroll at 375 px, and nothing fixed-size pushes the content below the first screen.
-5. Integrity: remove the product name and copy. Could the page belong to any product in its category? If yes, the integrity verdict is fail and the dimension scores 1 or less.
-
-Also scan for AI slop. Each line lists the signs of one group, with the fix where it isn't obvious; report hits as P2. Adapted from unslop by Damir Sokolovsky (@heydamir), CC BY 4.0, https://github.com/heydamir/unslop.
-
-- Surfaces and colour: gradient backgrounds, buttons or text; coloured glows; blurred blobs; neon borders; five tints of one hue for text; everything highlighted. Fix: one neutral surface, hairline at 6–10% opacity, one accent used once or twice.
-- Type: weight 800–900 headings; uppercase tracked labels; many sizes and weights; mixed number formats; negative tracking on small text; italic for emphasis. Fix: weight 400–500, sentence case, tabular figures.
-- Icons: emoji as icons, status or pill decoration; a ✨ for AI; icons in mixed sizes and strokes. Fix: one line-icon set, one size and stroke, or nothing.
-- Spacing: values off the 4px scale; rows of unequal height; groups closer to neighbours than to their own items; uneven padding in sibling cards.
-- Copy: greeting headlines ("Welcome back! 👋"); exclamation marks; a change with no reference ("+12%!!"); hype words (supercharge, seamless, unlock); fake data (a revenue of "123,456 USD"). Fix: say what it does, "+12% vs last month".
-- Components: glowing pills and "New ✨" badges; every element a full pill; rainbow or glowing chart bars; sparklines on every stat card; equal cards with the same chart; a gradient logo tile. Fix: radius by size, one main chart, compact stats.
-- Motion: pulse or ping on static things, `transition-all`, bouncy springs, cards flying in on load, parallax, animated width or height (`ckore-motion` has the values).
-
-Rank each finding by what it costs a user. P0 means someone can't complete the page's main task. P1 is a WCAG A or AA failure, or a broken flow. P2 is a template pattern or a degraded experience. P3 is polish.
-
-```
-UI audit — NN/20 (integrity: pass|fail)
-| Dimension | Score | Worst finding |
-- [P1] file:line — what fails, with the measured value — fix
-```
-
-Fix P0 and P1 on this branch. List P2 and P3 for the user to choose.
+Run it when the user asks, or offer it once when the branch adds a public page. It checks the rendered page, which the diff review can't see. Do it yourself after step 4, not as a third agent, by [UI-AUDIT.md](UI-AUDIT.md) (read it only then).

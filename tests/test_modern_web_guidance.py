@@ -21,7 +21,8 @@ class ModernWebGuidance(unittest.TestCase):
     def test_each_frontend_step_calls_the_cli(self):
         for skill, command in (("ckore-design", "search"), ("ckore-tdd", "retrieve"),
                                ("ckore-build", "retrieve"), ("ckore-review", "legacy-scan")):
-            self.assertRegex(read(f"skills/{skill}/SKILL.md"), re.escape(CLI) + r"[^\n]*\b" + command, skill)
+            file = "UI-CHECKLIST.md" if skill == "ckore-review" else "SKILL.md"
+            self.assertRegex(read(f"skills/{skill}/{file}"), re.escape(CLI) + r"[^\n]*\b" + command, skill)
 
     def test_the_worker_brief_carries_the_guides(self):
         brief = read("skills/ckore-build/SKILL.md").split("```")[1]
