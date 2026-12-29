@@ -157,7 +157,7 @@ test('each record stays within 10 single-line fields', async () => {
   const { result } = await run(ARGS, kind => (kind === 'Hat-review'
     ? { clean: false, findings: [long, long, long, long, long], fakeGreen: 'pass' } : undefined))
   for (const r of result) {
-    const lines = [r.id, r.pr, r.status, r.branch, r.line, ...r.followups].map(String)
+    const lines = [r.id, r.pr, r.status, r.branch, r.line, ...r.followups, ...r.questions].map(String)
     assert.ok(lines.length <= 10)
     for (const l of lines) {
       assert.ok(!l.includes('\n'), 'no newlines')
@@ -256,7 +256,7 @@ const ONE = { ...ARGS, features: [ARGS.features[0]] }
 const mergePrompt = async (args = ONE) => (await run(args)).calls.find(c => c.kind === 'Merge').prompt
 
 test('the merge is pinned to the commit the gate ran on', async () => {
-  assert.match(await mergePrompt(), /gh pr merge 101 --squash --match-head-commit "\$\(git rev-parse HEAD\)"/)
+  assert.match(await mergePrompt(), /gh pr merge 101 --squash --match-head-commit="\$\(git rev-parse HEAD\)"/)
 })
 
 test('the gate keeps its own exit status: output goes to a log file, never through a pipe', async () => {
@@ -331,4 +331,123 @@ test('the review Hat runs the fake-green check in a scratch worktree, without th
   const hat = calls.find(c => c.kind === 'Hat-review')
   assert.match(hat.prompt, /worktree add --detach .* origin.night-dryrun/)
   assert.match(hat.prompt, /never `git checkout -- <path>`/)
+})
+
+// Path gates, stop reasons and questions (2026-12-28).
+const T3 = ['supabase/migrations/**', 'src/auth/**', 'app/(auth)/**', '.env*', 'vercel.json', '.github/workflows/**']
+const GATED = { ...ONE, ownerPaths: T3, strictPaths: true, reviewRules: 'RULE-LINE: check readers' }
+// Agents of a gated batch: a spec with allowedPaths, and reviewers that report the PR's files.
+const gated = (files, over = () => undefined) => (kind, p, o, n, id) => {
+  const custom = over(kind, p, o, n, id)
+  if (custom !== undefined) return custom
+  const list = typeof files === 'function' ? files(kind, n) : files
+  if (kind === 'Hat-spec') return { branch: `night/${id}`, spec: 'spec text', allowedPaths: ['src/cart/**', 'app/[id]/page.tsx'], stop: 'none', openQuestions: [] }
+  if (kind === 'Hat-review') return { clean: true, findings: [], fakeGreen: 'pass', files: list }
+  if (kind === 'Hat-standards') return { clean: true, findings: [], files: list }
+  return undefined
+}
+const kinds = calls => calls.map(c => c.kind)
+
+test('without path args the batch behaves as before', async () => {
+  const { calls } = await run(ONE)
+  assert.ok(!calls.find(c => c.kind === 'Hat-review').opts.schema.required.includes('files'))
+  assert.match(calls.find(c => c.kind === 'Merge').prompt, /`git fetch origin && git merge origin\/night-dryrun &&/)
+})
+
+test('a gated PR inside its paths merges', async () => {
+  const { result, calls } = await run(GATED, gated(['src/cart/a.ts', 'app/[id]/page.tsx', 'docs/night/specs/f1.md']))
+  assert.equal(result[0].status, 'merged')
+  assert.match(calls.find(c => c.kind === 'Hat-review').prompt, /RULE-LINE/)
+  assert.ok(!calls.find(c => c.kind === 'Hat-standards').prompt.includes('RULE-LINE'))
+})
+
+test('a spec that names an owner-only path is not built', async () => {
+  for (const path of ['supabase/migrations/20261228_x.sql', './src/auth/guard.ts', 'supabase\\migrations\\x.sql', 'src/auth']) {
+    const { result, calls } = await run(GATED, gated([], kind => (kind === 'Hat-spec'
+      ? { branch: 'night/f1', spec: 's', allowedPaths: ['src/cart/**', path], stop: 'none', openQuestions: [] } : undefined)))
+    assert.equal(result[0].status, 'owner-call', path)
+    assert.deepEqual(kinds(calls), ['Hat-spec'], path)
+  }
+})
+
+test('a file outside the spec is a finding; when the fix removes it the PR merges', async () => {
+  const { result, calls } = await run(GATED, gated((kind, n) => (n === 1 ? ['src/cart/a.ts', 'src/other/b.ts'] : ['src/cart/a.ts'])))
+  assert.match(calls.find(c => c.kind === 'Glove-fix').prompt, /outside the spec's paths.*src\/other\/b\.ts/)
+  assert.equal(calls.filter(c => c.kind === 'Hat-review').length, 1, 'only Standards re-runs for a path finding')
+  assert.equal(calls.filter(c => c.kind === 'Hat-standards').length, 2)
+  assert.equal(result[0].status, 'merged')
+})
+
+test('a file outside the spec that stays is never merged', async () => {
+  const { result, calls } = await run(GATED, gated(['src/other/b.ts']))
+  assert.equal(result[0].status, 'blocked')
+  assert.ok(!kinds(calls).includes('Merge'))
+  assert.match(result[0].followups[0], /src\/other\/b\.ts/)
+})
+
+test('an owner-only file in the diff waits for the owner, without a Merge agent', async () => {
+  const args = { ...ONE, ownerPaths: T3 }
+  const { result, calls } = await run(args, gated(['src/cart/a.ts', 'supabase/migrations/x.sql']))
+  assert.equal(result[0].status, 'owner-call')
+  assert.ok(!kinds(calls).includes('Merge'))
+})
+
+test('an owner-only file the merge chain finds waits for the owner', async () => {
+  const { result } = await run(GATED, gated(['src/cart/a.ts'], kind => (kind === 'Merge'
+    ? { merged: false, healthy: true, ownerPath: true, line: 'src/auth/x.ts' } : undefined)))
+  assert.equal(result[0].status, 'owner-call')
+  assert.equal(result[0].stopMerging, false)
+})
+
+test('path gates fail closed: no file list, no allowedPaths, or a bad ownerPaths argument', async () => {
+  const noList = await run(GATED, gated([]))
+  assert.equal(noList.result[0].status, 'failed')
+  const noPaths = await run(GATED, gated(['src/cart/a.ts'], kind => (kind === 'Hat-spec'
+    ? { branch: 'night/f1', spec: 's', allowedPaths: [], stop: 'none', openQuestions: [] } : undefined)))
+  assert.equal(noPaths.result[0].status, 'failed')
+  assert.deepEqual(kinds(noPaths.calls), ['Hat-spec'])
+  for (const ownerPaths of [[], 'src/auth/**', ["it's"], ['src/{a,b'], ['!src/auth']])
+    await assert.rejects(run({ ...ONE, ownerPaths }), /night-batch/, JSON.stringify(ownerPaths))
+})
+
+test('the merge chain checks owner-only paths first, on the commit it merges', async () => {
+  const { calls } = await run(GATED, gated(['src/cart/a.ts']))
+  const p = calls.find(c => c.kind === 'Merge').prompt
+  assert.match(p, /git fetch origin && git -c core\.quotepath=off diff --no-renames --name-only origin\/night-dryrun\.\.\.HEAD/)
+  assert.ok(p.indexOf('echo NIGHT-OWNER-PATH') < p.indexOf('git merge origin/night-dryrun'))
+  const re = new RegExp(p.match(/grep -E '([^']+)' "\$/)[1])
+  for (const f of ['supabase/migrations/1.sql', 'src/auth/a/b.ts', 'app/(auth)/login/page.tsx', '.env', 'apps/web/.env.local', 'vercel.json', 'apps/web/vercel.json', '.github/workflows/ci.yml'])
+    assert.ok(re.test(f), `${f} is owner-only`)
+  for (const f of ['src/authors/a.ts', 'app/auth/page.tsx', 'docs/supabase/migrations.md', 'src/env.ts', 'vercelXjson'])
+    assert.ok(!re.test(f), `${f} is not`)
+})
+
+test('a stop reason ends the feature before the build', async () => {
+  for (const [stop, status] of [['owner-only', 'owner-call'], ['product-decision', 'owner-call'], ['unclear', 'owner-call'], ['cannot-verify', 'owner-call'], ['duplicate', 'blocked']]) {
+    const { result, calls } = await run(ONE, kind => (kind === 'Hat-spec'
+      ? { branch: 'night/f1', spec: 's', allowedPaths: [], stop, stopReason: 'WHY', openQuestions: ['which plan?'] } : undefined))
+    assert.equal(result[0].status, status, stop)
+    assert.match(result[0].line, /WHY/)
+    assert.deepEqual(result[0].questions, ['which plan?'])
+    assert.deepEqual(kinds(calls), ['Hat-spec'])
+  }
+})
+
+test('questions that do not stop the work reach the record, at most two', async () => {
+  const { result } = await run(ONE, kind => {
+    if (kind === 'Hat-spec') return { branch: 'night/f1', spec: 's', allowedPaths: [], stop: 'none', openQuestions: ['q1'] }
+    if (kind === 'Glove') return { pr: 7, summary: 'built', redRun: 'x', openQuestions: ['q2\nmore', 'q3'] }
+    return undefined
+  })
+  assert.equal(result[0].status, 'merged')
+  assert.deepEqual(result[0].questions, ['q1', 'q2 more'])
+})
+
+test('the review Hat gets the Glove report as claims; Standards does not', async () => {
+  const { calls } = await run(ONE, kind => (kind === 'Glove' ? { pr: 7, summary: 'SUMMARY-X', redRun: 'cart.test.ts RED-Y' } : undefined))
+  const hat = calls.find(c => c.kind === 'Hat-review').prompt
+  assert.match(hat, /claims to check, not evidence/)
+  assert.match(hat, /SUMMARY-X/)
+  assert.match(hat, /RED-Y/)
+  assert.doesNotMatch(calls.find(c => c.kind === 'Hat-standards').prompt, /SUMMARY-X/)
 })
