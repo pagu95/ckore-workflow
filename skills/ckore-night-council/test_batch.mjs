@@ -475,7 +475,7 @@ test('both path gates sit in the merge chain and stop it on a match or a grep er
 })
 
 test('a repo path with a space is quoted in every git command', async () => {
-  const { calls } = await run({ ...GATED, repo: 'C:/Users/A B/repo' }, gated(['src/cart/a.ts']))
-  for (const c of calls) assert.doesNotMatch(c.prompt, /git -C C:|worktree add (--detach )?<abs path under/, c.kind)
-  assert.match(calls.find(c => c.kind === 'Hat-standards').prompt, /git -C "C:\/Users\/A B\/repo" fetch origin/)
+  const { calls } = await run({ ...GATED, repo: 'D:/my work/repo' }, gated(['src/cart/a.ts']))
+  for (const c of calls) assert.doesNotMatch(c.prompt, /git -C D:|worktree add (--detach )?<abs path under/, c.kind)
+  assert.match(calls.find(c => c.kind === 'Hat-standards').prompt, /git -C "D:\/my work\/repo" fetch origin/)
 })
