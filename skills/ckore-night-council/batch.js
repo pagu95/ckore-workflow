@@ -31,11 +31,13 @@ let halted = '' // set when an after-merge check fails or the base itself is red
 
 const one = (s, n = 200) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n)
 
+const cleanPath = p => String(p).trim().replace(/\\/g, '/').replace(/^\.?\/+/, '').replace(/\/+$/, '')
+
 // Glob -> a regex that means the same to JS and to `grep -E`: ** * ? and {a,b}; [ ] ( ) are literal, since Next.js
-// folders use them. A folder covers what is under it. A dot becomes [.], so a pattern for .env files is not read
-// as one of those files by the night guard. anyDepth: a glob without a slash matches in every folder.
-function globToEre(glob, anyDepth) {
-  const g = String(glob).trim().replace(/\\/g, '/').replace(/^\.?\/+/, '').replace(/\/+$/, '')
+// folders use them. A folder covers what is under it; so does an owner-only wildcard, but an allowed one (src/*) doesn't. A dot becomes [.], so a pattern for .env files is not read
+// as one of those files by the night guard. owner: also, a glob without a slash matches in every folder.
+function globToEre(glob, owner) {
+  const g = cleanPath(glob)
   if (!g || /['\n!]/.test(g)) throw new Error(`night-batch: unusable path glob "${glob}"`)
   let depth = 0
   const body = g.replace(/\*\*\/|\*\*|[\s\S]/g, (t) => {
@@ -50,9 +52,10 @@ function globToEre(glob, anyDepth) {
     return /[[\]()+^$|]/.test(t) ? `\\${t}` : t
   })
   if (depth !== 0) throw new Error(`night-batch: unbalanced braces in path glob "${glob}"`)
-  return `${anyDepth && !g.includes('/') ? '(.*/)?' : ''}${body}(/.*)?`
+  const under = owner || !/[*?]/.test(g.split('/').pop())
+  return `${owner && !g.includes('/') ? '(.*/)?' : ''}${body}${under ? '(/.*)?' : ''}`
 }
-const toEre = (globs, anyDepth) => `^(${globs.map(g => globToEre(g, anyDepth)).join('|')})$`
+const toEre = (globs, owner) => `^(${globs.map(g => globToEre(g, owner)).join('|')})$`
 // An empty list is a missing config, not permission to merge everything.
 if (A.ownerPaths !== undefined && !(Array.isArray(A.ownerPaths) && A.ownerPaths.length)) throw new Error('night-batch: args.ownerPaths must be a non-empty array of globs')
 const OWNER_ERE = A.ownerPaths ? toEre(A.ownerPaths, true) : ''
@@ -68,7 +71,7 @@ const RULES = [
   'Read files by line range after grepping; never a whole file over 400 lines.',
   'Commit WIP after each step, so a stop at the usage limit loses nothing.',
   'Wait for a long run in steps of at most 4 minutes (timeout <= 270000), repeating until it is done.',
-  `Worktree: work in your own git worktree of ${REPO}. If your current directory is not one, create it with \`git -C ${REPO} worktree add <abs path under ${REPO}/.claude/worktrees> <branch>\`. When you finish, run \`git checkout --detach\` in it so the branch is free for the next agent.`,
+  `Worktree: work in your own git worktree of ${REPO}. If your current directory is not one, create it with \`git -C "${REPO}" worktree add "<abs path under ${REPO}/.claude/worktrees>" <branch>\`. When you finish, run \`git checkout --detach\` in it so the branch is free for the next agent.`,
   'Your final message is data for a script, not for a person: no preamble.',
   'Area gotchas from the Head:',
   (A.gotchas || '(none)').trim(),
@@ -155,7 +158,7 @@ async function spec(f) {
     `Brief from the council:\n${f.brief}`,
     `Create branch night/${f.id} from ${BASE}, commit the spec as docs/night/specs/${f.id}.md, push it. If the branch already exists (a re-queued feature), continue on it and keep its commits.`,
     'The spec has: goal, the paths the Glove may touch, the tests to write first, how to verify, a risk line, and any open questions.',
-    STRICT ? 'allowedPaths is enforced: a changed file outside it blocks the PR. List every source and test file, and keep it narrow.' : '',
+    STRICT ? 'allowedPaths is enforced: a changed file outside it blocks the PR. List every source and test file, and keep it narrow. Paths start at the repo root: `src/*` is one folder, `src/**` or a plain folder is everything under it, and `*.test.ts` without a folder matches only at the root.' : '',
     OWNER_ERE ? `Owner-only paths, never built at night: ${A.ownerPaths.join(', ')}. If the feature needs one, write the spec for the owner and return stop "owner-only".` : '',
     f.ownerCall
       ? 'This is an owner-call the Head wants prepared: an undecided product question is no reason to stop, so spec the recommended option and list the question.'
@@ -174,7 +177,7 @@ async function spec(f) {
   const paths = r.allowedPaths || []
   // A bare folder (src/auth) means what is under it, so it is tried as a parent too.
   const hits = paths.filter(p => {
-    const clean = String(p).trim().replace(/\\/g, '/').replace(/^\.?\/+/, '').replace(/\/+$/, '')
+    const clean = cleanPath(p)
     return ownerHits([clean, `${clean}/x`]).length
   })
   if (hits.length) return { f, st, done: record(f, st, 'owner-call', `not built: the spec needs an owner-only path: ${hits[0]}`) }
@@ -219,7 +222,7 @@ async function build(s) {
 }
 
 const filesRule = st => (GUARDED
-  ? `Also return files: every path printed by \`git -C ${REPO} fetch origin && git -C ${REPO} -c core.quotepath=off diff --no-renames --name-only origin/${BASE}...origin/${st.branch}\`, unedited.`
+  ? `Also return files: every path printed by \`git -C "${REPO}" fetch origin && git -C "${REPO}" -c core.quotepath=off diff --no-renames --name-only origin/${BASE}...origin/${st.branch}\`, unedited.`
   : '')
 
 function reviewPrompt(f, st, round) {
@@ -232,7 +235,7 @@ function reviewPrompt(f, st, round) {
     REVIEW_RULES ? `Extra review rules from the Head: ${REVIEW_RULES}` : '',
     filesRule(st),
     `Fake-green check: for a fix or behaviour change, run the new tests against ${BASE} in a scratch worktree; at least one must fail there, else fakeGreen is fail. Tests that only pin existing behaviour: exempt.`,
-    `Scratch worktree: \`git -C ${REPO} worktree add --detach <abs path under ${REPO}/.claude/worktrees> origin/${BASE}\`, copy the new test files into it, run them, then \`git worktree remove\` it. Night guards deny discarding edits, so never \`git checkout -- <path>\`, \`git restore\`, \`git reset --hard\` or \`git clean\`, and never a database or deploy CLI.`,
+    `Scratch worktree: \`git -C "${REPO}" worktree add --detach "<abs path under ${REPO}/.claude/worktrees>" origin/${BASE}\`, copy the new test files into it, run them, then \`git worktree remove\` it. Night guards deny discarding edits, so never \`git checkout -- <path>\`, \`git restore\`, \`git reset --hard\` or \`git clean\`, and never a database or deploy CLI.`,
     `Do not merge. Return {clean, findings, fakeGreen${GUARDED ? ', files' : ''}}; findings are blocking ones only, one line each.`,
   ].filter(Boolean).join('\n'))
 }

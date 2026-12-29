@@ -451,3 +451,31 @@ test('the review Hat gets the Glove report as claims; Standards does not', async
   assert.match(hat, /RED-Y/)
   assert.doesNotMatch(calls.find(c => c.kind === 'Hat-standards').prompt, /SUMMARY-X/)
 })
+test('an allowed `src/*` stays in one folder; a plain folder and `**` cover what is under them', async () => {
+  const run1 = async (allowed, file) => (await run(GATED, gated([file], kind => (kind === 'Hat-spec'
+    ? { branch: 'night/f1', spec: 's', allowedPaths: [allowed], stop: 'none', openQuestions: [] } : undefined)))).result[0].status
+  assert.equal(await run1('src/*', 'src/a.ts'), 'merged')
+  assert.equal(await run1('src/*', 'src/deep/x.ts'), 'blocked')
+  assert.equal(await run1('src/*.ts', 'src/a.ts/x'), 'blocked')
+  assert.equal(await run1('src/cart', 'src/cart/deep/x.ts'), 'merged')
+  assert.equal(await run1('src/**', 'src/deep/x.ts'), 'merged')
+})
+
+test('an owner-only `src/shared/*` covers subfolders too', async () => {
+  const { result } = await run({ ...ONE, ownerPaths: ['src/shared/*'] }, gated(['src/shared/deep/x.ts']))
+  assert.equal(result[0].status, 'owner-call')
+})
+
+test('both path gates sit in the merge chain and stop it on a match or a grep error', async () => {
+  const p = (await run(GATED, gated(['src/cart/a.ts']))).calls.find(c => c.kind === 'Merge').prompt
+  const chain = p.match(/`(git fetch origin && git -c [^`]+)`/)[1]
+  const gates = [...chain.matchAll(/\{ grep (-v?E) '[^']+' "[^"]*"[^;]*; \[ \$\? -eq 1 \] \|\| \{ echo (NIGHT-[A-Z-]+); false; \}; \} &&/g)].map(m => [m[1], m[2]])
+  assert.deepEqual(gates, [['-E', 'NIGHT-OWNER-PATH'], ['-vE', 'NIGHT-OUTSIDE-SPEC']])
+  assert.ok(chain.lastIndexOf('NIGHT-OUTSIDE-SPEC') < chain.indexOf('git merge origin/'))
+})
+
+test('a repo path with a space is quoted in every git command', async () => {
+  const { calls } = await run({ ...GATED, repo: 'C:/Users/A B/repo' }, gated(['src/cart/a.ts']))
+  for (const c of calls) assert.doesNotMatch(c.prompt, /git -C C:|worktree add (--detach )?<abs path under/, c.kind)
+  assert.match(calls.find(c => c.kind === 'Hat-standards').prompt, /git -C "C:\/Users\/A B\/repo" fetch origin/)
+})
