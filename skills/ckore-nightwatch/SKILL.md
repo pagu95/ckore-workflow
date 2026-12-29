@@ -29,7 +29,7 @@ The design record and sources are in the author's private notes, not in this rep
 
 It lives in the active profile (`~/.claude/profiles/<name>.md`), with platform-wide facts once and a few lines per repo. This skill names no repo paths. A repo without a section, or with one older than 60 days, gets the CORE §3 onboarding round. The Scout drafts the section from the repo's `CLAUDE.md` files, platform knowledge base, `vercel.json`, CI workflows, git hooks, migrations and plans folders. The Head then asks at most 8 questions. The section holds:
 - **Gate commands:** test, types, lint, build, plus any guard specs.
-- **T3 path globs:** migrations, auth, RLS, CI, env, shared code.
+- **T3 path globs:** migrations, auth, RLS, CI, env, shared code. Repo-relative, with `**`, `*`, `?` and `{a,b}`; `[id]` and `(group)` are literal. A glob without a slash matches in every folder, and `dir/*` covers its subfolders too. They go to `batch.js` as `ownerPaths`, so a missing one is a hole in the gate.
 - **Mock tenants:** how they're marked and how to reset them, plus which real tenants must never be touched.
 - **Smoke test:** how a branch is smoke-tested without staging, and the health URL to check after a merge.
 - **Neighbours:** sibling repos that read this repo's data (for `ckore-blast-radius`), and repos that are off-limits.
@@ -62,8 +62,17 @@ Limits follow blast radius, never how confident an agent is. When in doubt, a ta
 - **Hat:**
   - Every spec gets a risk line: tier, areas touched, readers, one-way or not.
   - It lists the paths the Glove may touch.
-  - At review it rejects any diff outside that list, and runs `ckore-blast-radius` when shared data, APIs or schema change.
+  - At review a diff outside that list is rejected (the script checks it), and it does the `ckore-blast-radius` checks when shared data, APIs or schema change.
 - **Glove:** may add tests but never change or delete existing assertions. If red turns green by deleting a test, the PR is rejected.
+
+## Batch arguments (every launch, CORE §6)
+
+- `ownerPaths`: the profile's T3 path globs, as an array of plain globs. In the evening round, show the list and:
+  - turn an entry written in prose ("shared validators") into the paths it means, found by grep; leave out what isn't a path (a copy key, "these lines of a file") and put it in `reviewRules` instead;
+  - if tonight's goal needs a T3 path, ask. Only the owner lifts a glob, by name and for tonight; note it in `STATE.md`. Migrations, RLS and secrets are never lifted;
+  - no globs at all: run §3 onboarding for them, or launch with `mergeAllowed: false`.
+- `strictPaths: true`.
+- `reviewRules`: "If the diff changes shared data, an API or a schema, read `~/.claude/skills/ckore-blast-radius/SKILL.md` and do its checks yourself, inline, without spawning agents. A reader that would break, or a one-way step, is a blocking finding."
 
 ## Safety rules
 
@@ -74,7 +83,7 @@ Limits follow blast radius, never how confident an agent is. When in doubt, a ta
    - `git push --force`, `reset --hard`, `clean -f`, `branch -D`, `checkout --`, `--no-verify`
    - direct pushes to the base branch
    - adding or enabling any CI workflow or cron
-2. **The night guard (second layer, fail-closed):** `hooks/night_guard.py` is wired once per machine and does nothing until armed. In the evening round the Head arms it from the config's "Night denies", with the deadline plus one hour: `python -I <hooks>/night_guard.py arm --project <abs repo> --until <HH:MM> --protected <branches> --deny-cli <clis> --deny-mcp <prefixes> --deny-write-root <folders>`, then runs the night-0 drill (CORE §2) on its next calls, one of them from a subagent. A drill that doesn't block means the hook isn't wired: stop and tell the owner, the night doesn't start unguarded. The guard covers this session and its agents until that time and no other session, so nothing is removed in the morning. Arming again can only tighten; only the owner ends a night early, by deleting `.claude/night/ARMED.json`. The handoff carries no lockdown reminder.
+2. **The night guard (second layer, fail-closed):** `hooks/night_guard.py` is wired once per machine and does nothing until armed. In the evening round the Head arms it from the config's "Night denies", with the deadline plus one hour: `python -I <hooks>/night_guard.py arm --project <abs repo> --until <HH:MM> --protected <branches> --deny-cli <clis> --deny-mcp <prefixes> --deny-write-root <folders>` (on a night that opens PRs against or merges to `main`, `--protected` must name another branch and leave `main` out: with no flag or no name it protects `main`. The guard then allows `git push origin main`, so check that the repo's own deny rules block it), then runs the night-0 drill (CORE §2) on its next calls, one of them from a subagent. A drill that doesn't block means the hook isn't wired: stop and tell the owner, the night doesn't start unguarded. The guard covers this session and its agents until that time and no other session, so nothing is removed in the morning. Arming again can only tighten; only the owner ends a night early, by deleting `.claude/night/ARMED.json`. The handoff carries no lockdown reminder.
 3. **No production access:** no service-role key or prod credentials. The only data a night test may write is the mock tenants named in the config, through the app's normal path, never SQL. Reset the test tenant before an end-to-end run. Never delete a mock tenant. Never seed admin rows for automation.
 4. **Automation account:** only if the config allows it. A Glove gets just that account's email and password in its environment. Nothing else from the env file is passed, and it is never printed or committed. The account's own guard must refuse writes outside test or showcase tenants.
 5. **Deploys:** merging to the base branch deploys production. So each merge needs:

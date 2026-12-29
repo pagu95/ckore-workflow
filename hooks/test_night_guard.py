@@ -1,6 +1,7 @@
 """Tests for night_guard.py. Run: python -I hooks/test_night_guard.py"""
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -242,6 +243,21 @@ class NightGuard(unittest.TestCase):
         self.blocked(command="gh pr merge https://github.com/o/r/pull/7")
         self.blocked(command="gh pr merge 7 --repo o/r")
         self.blocked(command="gh pr merge -R o/r 7")
+
+    def test_the_batch_merge_command_passes_and_its_base_is_still_checked(self):
+        # The command batch.js gives its Merge agents; `gh` is stubbed, so only the parsing and the base check run.
+        batch = os.path.join(os.path.dirname(HOOK), "..", "skills", "ckore-night-council", "batch.js")
+        with open(batch, encoding="utf-8") as f:
+            found = re.search(r"gh pr merge \$\{st\.pr\} \$\{MERGE_FLAGS\} [^`\\]+", f.read())
+        self.assertTrue(found, "batch.js still has a merge command")
+        command = found.group(0).replace("${st.pr}", "7").replace("${MERGE_FLAGS}", "--squash")
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import night_guard as g; from shell_segments import segments; "
+                "g.pr_base = lambda *a: sys.argv[3]; "
+                "print([g.check_shell(s, '.', {'protected': ['main']}) for s in segments(sys.argv[2])])")
+        for base, want in (("dev", "[None]"), ("main", "['merging a PR into a protected branch is denied']")):
+            r = subprocess.run([sys.executable, "-B", "-c", code, os.path.dirname(HOOK), command, base],
+                               capture_output=True, text=True)
+            self.assertEqual(r.stdout.strip(), want, command + r.stderr)
 
     def test_prs_go_to_a_night_base_only(self):
         self.arm()
