@@ -46,7 +46,7 @@ A skill family with 0 calls in every repo is the strongest signal. One with call
 
 1. **Plugins, per repo, safe.** In `.claude/settings.json` set `"<plugin>@<marketplace>": false` under `enabledPlugins`. This overrides a global enable. The file is committed, so it applies to teammates too; say so in the PR.
 2. **Connectors, ACCOUNT-WIDE, ask first.** `set_session_connector_enabled` changes this session AND the default for every new session in every repo. Show the user the `usage` row (which repos use it) and get a yes per connector. Never re-enable one another repo turned off.
-3. **Desktop-app plugins and account skills** (e.g. `ckore-design`, `cowork-plugin-management`, anthropic-skills) can't be changed from here. Tell the user where: the desktop app's plugin settings, or claude.ai.
+3. **Desktop-app plugins and account skills** (e.g. the design plugin, `cowork-plugin-management`, anthropic-skills) can't be changed from here. Tell the user where: the desktop app's plugin settings, or claude.ai.
 4. **CLAUDE.md, needs the user's eyes.** Look at it whatever the `instructions` size (a game repo's was 13k, a web app's 3k):
    - History and status sections → move verbatim to a history doc, leave a 1–2 line pointer.
    - Long gotchas → move verbatim to `docs/gotchas.md` (or the repo's equivalent), keep one line per rule plus its key symbol, grouped by area. Never drop a rule.

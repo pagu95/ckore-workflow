@@ -2,7 +2,6 @@
 name: ckore-blast-radius
 description: Find what a change could break outside the diff (other services, apps, jobs and dashboards reading the same data or payloads) and prove the one fact that makes it safe by running real code. Use for "what could this break", before changing a shared lib, schema field, status value or API response, or for a small diff you don't trust.
 argument-hint: "the change if it isn't written yet, its worktree path if not this checkout, a base branch or a focus (optional)"
-disable-model-invocation: true
 context: fork
 background: false
 shell: bash

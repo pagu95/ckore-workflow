@@ -42,6 +42,25 @@ class SkillText(unittest.TestCase):
                 with open(policy, encoding="utf-8") as f:
                     self.assertIn("policy:\n  allow_implicit_invocation: false", f.read())
 
+    def test_no_skill_runs_one_that_only_the_user_can_start(self):
+        # The Skill tool refuses a disable-model-invocation skill, so a step that runs one is silently skipped
+        # (ckore-blast-radius, found 2026-12-29). Steps that ask the user to type it write `/<name>`.
+        user_only = [os.path.basename(os.path.dirname(p)) for p in SKILLS
+                     if "disable-model-invocation: true" in body(p)[0]]
+        self.assertTrue(user_only)
+        call = re.compile(r"(?:^\s*(?:\d+\.|-)\s+|\b(?:[Rr]uns?|[Ii]nvoke|[Ll]oad)\s+)`(%s)`" % "|".join(user_only), re.M)
+        self.assertEqual(call.findall("2. `%s`, if\n then run `%s`" % (user_only[0], user_only[0])), [user_only[0]] * 2)
+        for path in SKILLS:
+            with self.subTest(file=os.path.relpath(path, REPO)):
+                self.assertEqual(call.findall(body(path)[1]), [])
+
+    def test_the_skill_rename_did_not_touch_other_names(self):
+        # The ckore- prefix rename also hit a database command and a desktop-app plugin (found 2026-12-29).
+        for skill, wrong in (("ckore-diagnose", "query plan or `ckore-explain`"),
+                             ("ckore-context-trim", "account skills** (e.g. `ckore-design`")):
+            with self.subTest(skill=skill), open(os.path.join(REPO, "skills", skill, "SKILL.md"), encoding="utf-8") as f:
+                self.assertNotIn(wrong, f.read())
+
     def test_no_dollar_digit(self):
         for path in SKILLS:
             for n, line in enumerate(body(path)[1].splitlines(), 1):
