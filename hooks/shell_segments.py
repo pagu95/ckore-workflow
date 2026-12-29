@@ -5,8 +5,10 @@ drops leading VAR=value assignments. If the command can't be tokenised (an unbal
 apostrophe inside a heredoc body), it falls back to splitting on those characters without quote
 awareness, which may over-split but never merges two commands into one.
 """
+import os
 import re
 import shlex
+import tempfile
 
 OPS = ";&|()\n"
 ENV_ASSIGN = re.compile(r"^\w+=")
@@ -16,6 +18,15 @@ def _strip_env(tokens):
     while tokens and ENV_ASSIGN.match(tokens[0]):
         tokens = tokens[1:]
     return tokens
+
+
+def windows_path(path, windows=os.name == "nt", temp=None):
+    """Git Bash hands Windows programs `/c/x` as `C:/x` and `/tmp/x` as a file in the Windows temp folder."""
+    if windows and re.match(r"/[A-Za-z]/", path):
+        return path[1] + ":" + path[2:]
+    if windows and path.startswith("/tmp/"):
+        return (temp or tempfile.gettempdir()) + path[4:]
+    return path
 
 
 def segments(command):

@@ -39,7 +39,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from shell_segments import _strip_env, segments  # noqa: E402
+from shell_segments import _strip_env, segments, windows_path  # noqa: E402
 
 MARKER = (".claude", "night", "ARMED.json")
 ENV_RE = re.compile(r"(^|[\\/])\.env(\.[\w.-]+)?$")
@@ -53,10 +53,13 @@ KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!", "{"}
 # Commands that run the command after them -> their short options that take a separate value.
 WRAPPERS = {"env": "uC", "command": "", "builtin": "", "exec": "a", "time": "fo", "nohup": "", "setsid": "",
             "sudo": "ugpCDhT", "timeout": "ks", "nice": "n", "stdbuf": "ioe", "xargs": "nIPLdsaE"}
+LONG_VALUES = {"--chdir", "--unset", "--max-args", "--max-procs", "--max-chars", "--delimiter", "--arg-file",
+               "--signal", "--kill-after", "--user", "--group", "--adjustment"}
 SHELLS = {"bash", "sh", "zsh", "dash"}
 POWERSHELLS = {"powershell", "pwsh"}
 # Short options of a git subcommand that take a value, so `-mn` is a message and `-nm` is not.
 GIT_VALUES = {"commit": "mFCct", "push": "o", "checkout": "bB", "switch": "cC", "branch": "u"}
+GIT_ATTACHED = {"commit": "uS"}     # the value is optional and only ever attached: `-uno`
 LISTS = ("protected", "deny_cli", "deny_mcp", "deny_write_roots")
 
 
@@ -126,7 +129,7 @@ def env_file(p):
     base = re.split(r"[\\/]", p)[-1]
     if base in ENV_OK or p.startswith("!"):     # `!` excludes files in rg and Grep globs
         return False
-    if ENV_RE.search(p) or base.startswith(".env{"):
+    if ENV_RE.search(p) or re.match(r"\.env\.?\{", base):
         return True
     return base.startswith(".e") and any(c in base for c in "*?[") and any(
         fnmatch.fnmatchcase(name, base) for name in (".env", ".env.local", ".env.production"))
@@ -149,12 +152,16 @@ def unwrap(tokens):
             opt, rest = rest[0], rest[1:]
             if opt == "--":
                 break
-            if len(opt) == 2 and opt[1] in WRAPPERS[head]:
+            if head == "env" and opt in ("-S", "--split-string") and rest:
+                return segments(rest[0])
+            if opt in LONG_VALUES or (len(opt) == 2 and opt[1] in WRAPPERS[head]):
                 rest = rest[1:]
         return [_strip_env(rest[1:] if head == "timeout" else rest)]
     script = None
     if head in SHELLS:
-        script = next((rest[i + 1:i + 2] for i, a in enumerate(rest) if re.fullmatch(r"-[A-Za-z]*c", a)), None)
+        i = next((i for i, a in enumerate(rest) if re.fullmatch(r"-[A-Za-z]*c[A-Za-z]*", a)), None)
+        if i is not None:
+            script = [a for a in rest[i + 1:] if not a.startswith("-")][:1]
     elif head in POWERSHELLS:
         script = next((rest[i + 1:] for i, a in enumerate(rest) if a.lower() in ("-c", "-command")), None)
     elif head == "cmd":
@@ -166,7 +173,7 @@ def unwrap(tokens):
     return segments(script[0] if len(script) == 1 else shlex.join(script))
 
 
-def short_flags(args, takes_value):
+def short_flags(args, takes_value, attached=""):
     """(letters of the short options, the other arguments), reading `-nm msg` as n and m."""
     letters, others, i = set(), [], 0
     while i < len(args):
@@ -180,6 +187,8 @@ def short_flags(args, takes_value):
             continue
         for n, c in enumerate(a[1:], 2):
             letters.add(c)
+            if c in attached:
+                break
             if c in takes_value:
                 i += n == len(a)                # its value is the next argument
                 break
@@ -193,6 +202,7 @@ def git_parse(tokens, cwd):
         if opt in ("-C", "-c", "--git-dir", "--work-tree", "--namespace") and t:
             val = t.pop(0)
             if opt == "-C":
+                val = windows_path(val)
                 repo = val if os.path.isabs(val) else os.path.join(repo, val)
     return repo, (t[0] if t else ""), t[1:]
 
@@ -231,6 +241,8 @@ def check_shell(tokens, cwd, m):
     protected = set(m.get("protected") or ["main", "master"])
     deny_cli = set(m.get("deny_cli") or [])
     head, rest = command_name(tokens[0]), tokens[1:]
+    if head in deny_cli:
+        return f"{head} commands are denied tonight"
     if head in RUNNERS or (head == "npm" and rest[:1] and rest[0] in RUNNER_WORDS):
         while rest and (rest[0].startswith("-") or rest[0] in RUNNER_WORDS):
             rest = rest[1:]
@@ -256,7 +268,7 @@ def check_shell(tokens, cwd, m):
         return next((r for r in (check_shell(s, cwd, m) for s in inner) if r), None)
     if head == "git":
         repo, sub, args = git_parse(tokens, cwd)
-        short, others = short_flags(args, GIT_VALUES.get(sub, ""))
+        short, others = short_flags(args, GIT_VALUES.get(sub, ""), GIT_ATTACHED.get(sub, ""))
         if sub in ("show", "cat-file", "diff", "archive") and any(env_file(a.split(":", 1)[-1]) for a in args):
             return "reading .env files is denied"
         if sub == "push":
@@ -285,10 +297,13 @@ def check_shell(tokens, cwd, m):
             return "git checkout -- is denied"
         if sub in ("checkout", "switch") and ("f" in short or {"--force", "--discard-changes"} & set(args)):
             return f"git {sub} that discards edits is denied"
-        if sub == "checkout" and not short & {"b", "B"} and not {"--ours", "--theirs"} & set(args) and any(
-                not a.startswith("-") and os.path.exists(os.path.join(repo, a)) for a in others) and not (
-                len(others) == 1 and is_commit(repo, others[0])):
-            return "git checkout of files is denied (it discards their edits)"
+        if sub == "checkout" and not short & {"b", "B"} and not {"--ours", "--theirs"} & set(args):
+            names = [a for prev, a in zip([""] + others, others)
+                     if not re.match(r"-|\d*[<>]", a) and not re.fullmatch(r"\d*[<>]+", prev)]
+            files = [a for a in names if a.startswith(":") or re.search(r"[*?\[]", a) or
+                     os.path.exists(os.path.join(repo, windows_path(a)))]
+            if files and not (len(names) == 1 and is_commit(repo, names[0])):
+                return "git checkout of files is denied (it discards their edits)"
         if sub == "restore" and (not {"--staged", "-S"} & set(args) or {"--worktree", "-W"} & set(args)):
             return "git restore of working-tree edits is denied"
         if sub == "commit" and "n" in short:
@@ -319,7 +334,7 @@ def check_shell(tokens, cwd, m):
                 return "gh pr create needs --base <night base> (never a protected branch)"
         if sub == ["pr", "merge"]:
             margs = rest[2:]
-            if any(a in ("-R", "--repo") or a.startswith("--repo=") for a in margs) or any(
+            if any(a.startswith(("-R", "--repo")) for a in margs) or any(
                     not a.startswith("-") and not re.fullmatch(r"\d+", a) for a in margs):
                 return "gh pr merge takes a PR number in this repo (a branch, URL or --repo can't be checked)"
             if pr_base(cwd, margs) in protected:
@@ -335,8 +350,9 @@ def under(path, root):
 def check_file(tool, inp, m):
     path = str(inp.get("file_path") or inp.get("path") or "")
     norm = path.replace("\\", "/")
-    globs = str(inp.get("glob") if tool == "Grep" else inp.get("pattern") if tool == "Glob" else "")
-    if tool in ("Read", "Grep", "Glob") and any(env_file(p) for p in [norm] + re.split(r"[\s,]+", globs)):
+    globs = str(inp.get("glob") if tool == "Grep" else inp.get("pattern") if tool == "Glob" else "").split()
+    parts = [p for g in globs if not g.startswith("!") for p in [g] + re.split(r"[,{}]", g)]
+    if tool in ("Read", "Grep", "Glob") and any(env_file(p) for p in [norm] + parts):
         return "reading .env files is denied"
     if tool in ("Write", "Edit") and path:
         if LOCKED_RE.search(norm):

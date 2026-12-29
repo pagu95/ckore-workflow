@@ -48,7 +48,7 @@ class SkillText(unittest.TestCase):
         user_only = [os.path.basename(os.path.dirname(p)) for p in SKILLS
                      if "disable-model-invocation: true" in body(p)[0]]
         self.assertTrue(user_only)
-        call = re.compile(r"(?:^\s*(?:\d+\.|-)\s+|\b(?:[Rr]uns?|[Ii]nvoke|[Ll]oad)\s+)`(%s)`" % "|".join(user_only), re.M)
+        call = re.compile(r"(?:^\s*(?:\d+\.|-)\s+|\b(?:[Rr]uns?|[Ii]nvoke|[Ll]oad|to|skill:)\s+)`(%s)`" % "|".join(user_only), re.M)
         self.assertEqual(call.findall("2. `%s`, if\n then run `%s`" % (user_only[0], user_only[0])), [user_only[0]] * 2)
         for path in SKILLS:
             with self.subTest(file=os.path.relpath(path, REPO)):

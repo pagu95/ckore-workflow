@@ -8,7 +8,7 @@ import unittest
 
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pr_body_guard.py")
 sys.path.insert(0, os.path.dirname(HOOK))
-from pr_body_guard import windows_path  # noqa: E402
+from shell_segments import windows_path  # noqa: E402
 
 LINE = "Merge danger: two-way / local / skim"
 
@@ -51,7 +51,8 @@ class PrBodyGuard(unittest.TestCase):
         for given, want in (("/d/a b/body.md", "d:/a b/body.md"), ("/tmp/body.md", "T:/temp/body.md"),
                             ("C:/x/body.md", "C:/x/body.md"), ("docs/body.md", "docs/body.md"),
                             ("/code/body.md", "/code/body.md")):
-            self.assertEqual(windows_path(given, "T:/temp"), want)
+            self.assertEqual(windows_path(given, True, "T:/temp"), want)
+        self.assertEqual(windows_path("/d/body.md", False), "/d/body.md")
 
     @unittest.skipUnless(os.name == "nt", "Git Bash paths exist on Windows only")
     def test_body_file_with_a_git_bash_path(self):

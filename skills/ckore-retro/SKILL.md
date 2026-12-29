@@ -73,7 +73,7 @@ Then the two quality columns, which are counts, not dollars:
 
 Read `~/.claude/retro/LESSONS.md` first; if it doesn't exist, create it from `LESSONS.template.md` in this skill's folder. The ledger is yours, so it lives outside the repo (`install.sh --overlay` links a private copy there). For each pattern that appears in 2+ sessions:
 
-- **Already a lesson, status `applied`?** Check its metric in this trend. If it moved, mark it `verified` with the new number. If it didn't move after 2 checks, the written fix didn't work: send it to `ckore-correct` (a hook, lint or test) or mark it `retired` with the reason.
+- **Already a lesson, status `applied`?** Check its metric in this trend. If it moved, mark it `verified` with the new number. If it didn't move after 2 checks, the written fix didn't work: ask the user to run `/ckore-correct` on it (a hook, lint or test) or mark it `retired` with the reason.
 - **New?** Add a row with status `proposed` and pick its destination. Ask first whether a script could detect the pattern; prose is only for what needs judgment:
 
 | The cause is | Destination |

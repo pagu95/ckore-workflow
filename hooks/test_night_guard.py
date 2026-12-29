@@ -139,7 +139,9 @@ class NightGuard(unittest.TestCase):
                     'bash -o pipefail -lc "git reset --hard"', 'eval "git reset --hard"',
                     "env git reset --hard", "env -u A B=1 git reset --hard", "command git reset --hard",
                     "time git reset --hard", "timeout -k 5 60 git reset --hard", "xargs -n 1 git reset --hard",
-                    "sudo -u me env git reset --hard", "if true; then git reset --hard; fi",
+                    "sudo -u me env git reset --hard", 'bash -ce "git reset --hard"',
+                    'bash -c -e "git reset --hard"', "env --chdir sub git reset --hard",
+                    'env -S "git reset --hard"', "xargs --max-args 1 git reset --hard", "if true; then git reset --hard; fi",
                     "for f in a; do git reset --hard; done", "! git reset --hard", "{ git reset --hard; }"):
             self.blocked(command=cmd)
         self.blocked(tool="PowerShell", command='powershell -NoProfile -Command "git reset --hard"')
@@ -156,9 +158,11 @@ class NightGuard(unittest.TestCase):
         for cmd in ("git checkout .", "git checkout -f", "git checkout -qf night/f1", "git checkout src/a.ts",
                     "git checkout HEAD src/a.ts", "git switch --discard-changes x", "git switch -f x",
                     "git branch -Df x", "git branch -d -f x", "git push -uf origin x", "git push -fu origin x",
-                    "git commit -nm x", "git commit -anm x", "git --git-dir .git reset --hard"):
+                    "git commit -nm x", "git commit -anm x", "git checkout :/", "git checkout '*.ts'",
+                    "git --git-dir .git reset --hard"):
             self.blocked(command=cmd)
-        for cmd in ("git commit -m -n", "git commit -am note", "git commit -mfinal", "git checkout night/f1",
+        for cmd in ("git commit -m -n", "git commit -am note", "git commit -uno -m x", "git commit -Snnn -m x",
+                    "git commit -mfinal", "git checkout night/f1",
                     "git checkout -b src", "git checkout --theirs src/a.ts", "git switch night/f1", "git switch -c night/f2", "git branch -d x",
                     "git push -u origin night/f1", "git push -o ci.skip origin night/f1"):
             self.allowed(command=cmd)
@@ -170,7 +174,9 @@ class NightGuard(unittest.TestCase):
         for args in (["init", "-q"], ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q",
                                       "--allow-empty", "--no-verify", "-m", "x"], ["branch", "map"]):
             subprocess.run(["git", "-C", self.repo, *args], check=True, capture_output=True)
-        self.allowed(command="git checkout map")
+        for cmd in ("git checkout map", "git checkout --detach map", "git checkout --quiet map",
+                    "git checkout map 2>/dev/null", "git checkout map > /dev/null"):
+            self.allowed(command=cmd)
         self.blocked(command="git checkout HEAD map")
 
     def test_denied_clis_are_found_behind_a_version_or_a_runner(self):
@@ -182,9 +188,21 @@ class NightGuard(unittest.TestCase):
                     "node scripts/vercel-notes.js"):
             self.allowed(command=cmd)
 
+    @unittest.skipUnless(os.name == "nt", "Git Bash paths exist on Windows only")
+    def test_git_dash_C_takes_a_git_bash_path(self):
+        self.arm()
+        os.makedirs(os.path.join(self.repo, "src"))
+        repo = self.repo.replace("\\", "/")
+        self.blocked(cwd=self.worktree, command=f'git -C "/{repo[0].lower()}{repo[2:]}" checkout src')
+
+    def test_a_denied_runner_stays_denied(self):
+        self.arm(deny_cli=["npm", "npx"])
+        self.blocked(command="npm exec create-foo")
+        self.blocked(command="npx create-foo")
+
     def test_gh_is_checked_with_leading_and_attached_flags(self):
         self.arm()
-        for cmd in ("gh -R a/b pr merge 5", "gh pr -R a/b merge 5", "gh --repo a/b pr create --title x",
+        for cmd in ("gh -R a/b pr merge 5", "gh pr -R a/b merge 5", "gh -Ra/b pr merge 5", "gh --repo a/b pr create --title x",
                     "gh -R a/b secret set X", "gh api repos/o/r --input=body.json", "gh api repos/o/r -fname=v",
                     "gh api repos/o/r --field=name=v"):
             self.blocked(command=cmd)
@@ -193,7 +211,7 @@ class NightGuard(unittest.TestCase):
 
     def test_env_files_are_denied_by_glob_redirect_and_revision(self):
         self.arm()
-        for cmd in ("cat .env*", "cat app/.env.*", "cat <.env", "cat .env{,.local}", "git show HEAD:.env",
+        for cmd in ("cat .env*", "cat app/.env.*", "cat <.env", "cat .env{,.local}", "cat .env.{local,production}", "git show HEAD:.env",
                     "git show HEAD:app/.env.local"):
             self.blocked(command=cmd)
         for cmd in ("cat .env.example", "cat <.env.example", "git show HEAD:.env.example", "ls .eslintrc*",
@@ -201,7 +219,10 @@ class NightGuard(unittest.TestCase):
             self.allowed(command=cmd)
         self.blocked(tool="Grep", pattern="KEY", glob=".env*")
         self.blocked(tool="Grep", pattern="KEY", path=self.repo, glob="*.ts,.env.local")
-        self.blocked(tool="Glob", pattern="**/.env")
+        for glob in ("**/.env", "**/{.env,.env.local}", ".env.{local,production}"):
+            self.blocked(tool="Glob", pattern=glob)
+            self.blocked(tool="Grep", pattern="KEY", glob=glob)
+        self.allowed(tool="Grep", pattern="KEY", glob="!{.env,.env.local}")
         self.allowed(tool="Grep", pattern="KEY", glob="*.ts")
         self.allowed(tool="Grep", pattern=".env", glob="!.env*")
         self.allowed(tool="Glob", pattern="**/.env.example")

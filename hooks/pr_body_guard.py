@@ -11,18 +11,13 @@ import json
 import os
 import re
 import sys
-import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I drops the script dir
+from shell_segments import windows_path  # noqa: E402
 
 CREATE = re.compile(r"(?:^|[;&|(\n])\s*gh\s+pr\s+create\b")  # a command, not a mention
 LINE = re.compile(r"merge danger:", re.I)
 BODY_FILE = re.compile(r"(?:--body-file|-F)[\s=]+(?:\"([^\"]+)\"|'([^']+)'|(\S+))")
-
-
-def windows_path(path, temp):
-    """Git Bash hands gh.exe `/c/x` as `C:/x` and `/tmp/x` as a file in the Windows temp folder."""
-    if re.match(r"/[A-Za-z]/", path):
-        return path[1] + ":" + path[2:]
-    return temp + path[4:] if path.startswith("/tmp/") else path
 
 
 def body_file_has_line(command, cwd, start):
@@ -32,10 +27,8 @@ def body_file_has_line(command, cwd, start):
     path = next(g for g in m.groups() if g)
     if path == "-":
         return False
-    if os.name == "nt":
-        path = windows_path(path, tempfile.gettempdir())
     try:
-        with open(os.path.join(cwd, path), encoding="utf-8") as f:
+        with open(os.path.join(cwd, windows_path(path)), encoding="utf-8") as f:
             return bool(LINE.search(f.read()))
     except OSError:
         return False
