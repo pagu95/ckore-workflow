@@ -61,6 +61,17 @@ class SkillText(unittest.TestCase):
             with self.subTest(skill=skill), open(os.path.join(REPO, "skills", skill, "SKILL.md"), encoding="utf-8") as f:
                 self.assertNotIn(wrong, f.read())
 
+    def test_files_a_skill_reads_on_demand_exist_and_are_pointed_to(self):
+        for path in SKILLS:
+            for link in re.findall(r"\]\((?!https?:|#)([^)\s]+)\)", body(path)[1]):
+                with self.subTest(file=os.path.relpath(path, REPO), link=link):
+                    self.assertTrue(os.path.exists(os.path.join(os.path.dirname(path), link)))
+        for skill, name in (("ckore-review", "UI-CHECKLIST.md"), ("ckore-review", "UI-AUDIT.md"),
+                            ("ckore-design", "references/new-page.md")):
+            with self.subTest(skill=skill, name=name):
+                self.assertTrue(os.path.exists(os.path.join(REPO, "skills", skill, name)))
+                self.assertIn(name, body(os.path.join(REPO, "skills", skill, "SKILL.md"))[1])
+
     def test_no_dollar_digit(self):
         for path in SKILLS:
             for n, line in enumerate(body(path)[1].splitlines(), 1):

@@ -15,7 +15,7 @@ Built on superpowers `test-driven-development`, Matt Pocock's `tdd`, poteto's `t
 - Compute the contrast ratio of each text colour on its background from the CSS values: 4.5:1 for body text, 3:1 for large text.
 - Every field a user types in or picks from has a visible label tied to it.
 - A message that appears after submit, error or success, sits in a `role="status"` or `aria-live` region.
-- None of the template patterns in `ckore-review`'s `ui-craft` list unless the brief asks for one.
+- None of the template patterns in the `ui-craft` list (`~/.claude/skills/ckore-review/UI-CHECKLIST.md`) unless the brief asks for one.
 
 ## The loop, per behaviour
 
