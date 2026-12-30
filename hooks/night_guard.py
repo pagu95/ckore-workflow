@@ -8,10 +8,11 @@ It does nothing until a night arms it for one repo:
         [--protected main] [--deny-cli vercel supabase] [--deny-mcp mcp__<server>] [--deny-write-root <abs>]
     python -I night_guard.py status --project <abs repo>
 
-`arm` writes <repo>/.claude/night/ARMED.json. The first main-thread tool call after it claims the
-marker for that session. From then until `until`, that session and every subagent are guarded;
-other sessions in the repo and their subagents are not, and after `until` nobody is. So nothing has to be installed
-before a night or removed after it. Arming again can only tighten (a later deadline, more denies),
+`arm` writes <repo>/.claude/night/ARMED.json for the session that runs it (CLAUDE_CODE_SESSION_ID, set
+in every Claude Code shell; without it `arm` refuses). From then until `until`, that session and every
+subagent are guarded; other sessions in the repo and their subagents are not, and after `until` nobody
+is. So nothing has to be installed before a night or removed after it. Arming again can only tighten (a
+later deadline, more denies), a second session can't arm while the first one's night runs,
 and the marker and the settings files are locked while armed. To end a night early, the owner
 deletes ARMED.json by hand.
 
@@ -99,15 +100,10 @@ def save(path, m):
     os.replace(tmp, path)
 
 
-def is_subagent(data):
-    transcript = str(data.get("transcript_path") or "").replace("\\", "/")
-    return bool(data.get("agent_id")) or "/subagents/" in transcript
-
-
-def guarded(data, path, m):
+def guarded(data, m):
     """True when this call belongs to the armed night: its session id is the armed one, or its
     transcript sits under the armed session (a subagent). A caller with no session id is guarded,
-    and so is everyone while the marker is unclaimed."""
+    and so is everyone when the marker names no session."""
     if time.time() >= m["until"]:
         return False
     session = data.get("session_id")
@@ -115,9 +111,6 @@ def guarded(data, path, m):
         return True
     armed = m.get("session")
     if not armed:
-        if not is_subagent(data):       # only a main thread claims the marker
-            m["session"] = session
-            save(path, m)
         return True
     return armed == session or armed in str(data.get("transcript_path") or "")
 
@@ -378,7 +371,7 @@ def hook():
     if data is None:
         raise ValueError("hook input is not JSON")
     m = load(path)
-    if not guarded(data, path, m):
+    if not guarded(data, m):
         return 0
     tool = data.get("tool_name", "")
     inp = data.get("tool_input") or {}
@@ -416,22 +409,32 @@ def parse_until(text):
 
 
 def arm(a):
+    session = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if not session:
+        print("night_guard: not armed: CLAUDE_CODE_SESSION_ID is not set, so there is no session to guard; "
+              "arm from the night session's own shell", file=sys.stderr)
+        return 1
     path = marker_path(os.path.abspath(a.project))
-    new = {"until": parse_until(a.until), "session": None, "protected": a.protected or ["main", "master"],
+    new = {"until": parse_until(a.until), "session": session, "protected": a.protected or ["main", "master"],
            "deny_cli": a.deny_cli or [], "deny_mcp": a.deny_mcp or [],
            "deny_write_roots": [os.path.abspath(r) for r in a.deny_write_root or []]}
     if os.path.exists(path):
         old = load(path)
         if time.time() < old["until"]:
+            if old.get("session") != session:
+                print(f"night_guard: not armed: {old.get('session') or 'an unnamed session'} is armed here until "
+                      f"{datetime.datetime.fromtimestamp(old['until']).isoformat(timespec='minutes')}; this session "
+                      "is not guarded. Only the owner ends that night early, by deleting the marker", file=sys.stderr)
+                return 1
             if new["until"] < old["until"]:
                 print("night_guard: already armed until later; arming again can only tighten", file=sys.stderr)
                 return 1
-            new["session"] = old.get("session")
             for key in LISTS:
                 new[key] = list(old.get(key) or []) + [x for x in new[key] if x not in (old.get(key) or [])]
     os.makedirs(os.path.dirname(path), exist_ok=True)
     save(path, new)
-    print(f"armed until {datetime.datetime.fromtimestamp(new['until']).isoformat(timespec='minutes')}: {path}")
+    print(f"armed until {datetime.datetime.fromtimestamp(new['until']).isoformat(timespec='minutes')} "
+          f"for session {session}: {path}")
     return 0
 
 
@@ -445,7 +448,7 @@ def status(a):
     if time.time() >= m["until"]:
         print(f"not armed (expired {when})")
     else:
-        print(f"armed until {when}; session {m.get('session') or 'unclaimed'}; " +
+        print(f"armed until {when}; session {m.get('session') or 'none (guards everyone)'}; " +
               "; ".join(f"{k} {m.get(k) or []}" for k in LISTS))
     return 0
 
