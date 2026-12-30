@@ -36,7 +36,7 @@ class ReviewGuard(unittest.TestCase):
         self.assertIn("ckore-review", self.run_raw(json.dumps(event)).stderr)
 
     def test_night_hat_passes_whatever_its_description(self):
-        for description in ("Spec review of PR 12", "Standards review PR 12", "Hat-review rsvp"):
+        for description in ("Spec review of PR 12", "Standards review PR 12", "Review the branch"):
             with self.subTest(description=description):
                 self.assertEqual(self.code(description, "night-hat"), 0)
 
