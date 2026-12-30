@@ -421,8 +421,8 @@ def arm(a):
     if os.path.exists(path):
         old = load(path)
         if time.time() < old["until"]:
-            if old.get("session") not in (None, session):
-                print(f"night_guard: not armed: session {old['session']} is armed here until "
+            if old.get("session") != session:
+                print(f"night_guard: not armed: {old.get('session') or 'an unnamed session'} is armed here until "
                       f"{datetime.datetime.fromtimestamp(old['until']).isoformat(timespec='minutes')}; this session "
                       "is not guarded. Only the owner ends that night early, by deleting the marker", file=sys.stderr)
                 return 1

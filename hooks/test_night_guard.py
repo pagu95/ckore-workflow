@@ -301,8 +301,7 @@ class NightGuard(unittest.TestCase):
         r = self.cli("arm", "--project", self.repo, "--until", "2999-01-01T09:00:00", "--deny-cli", "vercel",
                      "--deny-mcp", "mcp__db1", "--protected", "main", "staging")
         self.assertEqual(r.returncode, 0, r.stderr)
-        with open(self.marker, encoding="utf-8") as f:
-            m = json.load(f)
+        m = self.read_marker()
         self.assertEqual((m["session"], m["deny_cli"], m["protected"]), (NIGHT, ["vercel"], ["main", "staging"]))
         self.assertGreater(m["until"], time.time())
 
@@ -325,6 +324,11 @@ class NightGuard(unittest.TestCase):
         self.assertIn(DAY, r.stderr)
         self.assertEqual(self.read_marker(), before)
 
+    def test_arm_refuses_while_a_marker_without_a_session_is_live(self):
+        self.arm(session=None)
+        r = self.cli("arm", "--project", self.repo, "--until", "2999-01-01T09:00:00")
+        self.assertEqual((r.returncode, self.read_marker()["session"]), (1, None))
+
     def test_arm_replaces_an_expired_marker_of_another_session(self):
         self.arm(session=DAY, until=time.time() - 60)
         r = self.cli("arm", "--project", self.repo, "--until", "2999-01-01T09:00:00")
@@ -343,8 +347,7 @@ class NightGuard(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         r = self.cli("arm", "--project", self.repo, "--until", "2999-01-01T09:00:00", "--deny-cli", "aws")
         self.assertEqual(r.returncode, 0, r.stderr)
-        with open(self.marker, encoding="utf-8") as f:
-            m = json.load(f)
+        m = self.read_marker()
         self.assertEqual((m["session"], sorted(m["deny_cli"])), (NIGHT, ["aws", "supabase", "vercel"]))
 
     def test_status_says_armed_or_not(self):
