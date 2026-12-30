@@ -45,7 +45,8 @@ profile, else Baseline Widely available>. Name the guide ids you used in the rep
 Motion (only when the handoff has a `Motion:` line): <that line>. Before coding, read ~/.claude/skills/ckore-motion/SKILL.md
 steps 2–4 and that pattern's entry in its catalogue.md, and follow them.
 Rules (the `ckore-tdd` skill, in short): one behaviour per test through the public interface; run it and see it fail
-for the missing behaviour, not a typo; smallest code to green; expected values are literals from the spec;
+for the missing behaviour, not a typo; smallest code to green; expected values are literals from the spec, plus one
+property test (~50 generated inputs, fixed seed) when many inputs to a pure function share one rule;
 mock only network, time and third-party clients; every changed line traces to the task, so leave nearby code and
 formatting alone and remove only what your change left unused (report dead code that was already there as a concern).
 Run: <exact test command for this area, from the profile/CLAUDE.md>. Don't run the whole suite unless the plan says so.

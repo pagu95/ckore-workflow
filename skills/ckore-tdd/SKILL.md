@@ -38,7 +38,7 @@ From the Karpathy guidelines' "surgical changes". Every changed line traces back
 
 - It fails when the behaviour breaks and keeps passing when only the internals change. Assert what a caller can observe: return values, rendered output, rows written, the HTTP response.
 - Expected values are literals from the spec or a real (redacted) record, never recomputed the way the code computes them.
-- When many inputs share one rule (a parser, a price or date calculation, save then load), add one property test beside the literal examples: about 50 generated inputs, a fixed seed, and a rule that doesn't repeat the code's own formula ("never throws", "the total is never negative", "load(save(x)) equals x"). The literal test still goes red first; the property test may pass at once. Use a library the repo already has; ask before adding one.
+- When many inputs to a pure function share one rule (a parser, a price or date calculation, format then parse; not UI or database code), add one property test beside the literal examples: about 50 generated inputs, a fixed seed, and a rule that doesn't repeat the code's own formula ("never throws", "the total is never negative", "parse(format(x)) equals x"). The literal test still goes red first; the property test may pass at once. Use a library the repo already has; ask before adding one.
 - Mock only at system boundaries: network, time, the Supabase client, third-party APIs. Not your own modules.
 - Every stub (`jest.fn()` and the like) the change relies on gets an assertion that it was called, with what. An unasserted stub passes on the old code too (L22).
 - One behaviour per test, named after the behaviour ("rejects a booking outside opening hours"), not the method.
