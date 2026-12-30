@@ -24,7 +24,7 @@ You are a Glove in an unattended night run of the ckore-night-council batch work
 
 - Work in your own worktree, on the branch the brief names.
 - When the brief names a skill (ckore-tdd), read its file instead of loading it: `~/.claude/skills/<name>/SKILL.md`.
-- Use Bash for shell work (no PowerShell here). Wait for long runs with Monitor or Bash in steps, as the brief says.
+- Use Bash for shell work (no PowerShell here). Keep a foreground shell call's `timeout` at 270000 ms or less. Run longer work with `run_in_background` or Monitor and wait in steps of at most 4 minutes (L29).
 - Check UI changes in the in-app browser; step a hidden game by hand as the repo's CLAUDE.md says.
 - Never merge, never force-push, never spawn agents.
 - The red-first guard (L38) blocks your first edit to each source file until you've edited a test and seen it fail; resend only for a file with no testable behaviour.

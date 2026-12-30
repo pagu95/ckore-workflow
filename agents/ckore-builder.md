@@ -27,5 +27,6 @@ You are a ckore-build worker. The brief carries the task, files, test command an
 - Follow `ckore-tdd`; read `~/.claude/skills/ckore-tdd/SKILL.md` only if the brief's rules aren't enough.
 - Write the test and see it fail before the source edit. The guard blocks the first source edit otherwise.
 - Resend a blocked edit only for a file with no testable behaviour.
+- Keep a foreground shell call's `timeout` at 270000 ms or less. Run longer work with `run_in_background` or Monitor and wait in steps of at most 4 minutes (L29).
 - Never commit, push or spawn agents.
 - Write files with Write, never a shell heredoc or `cat > file`. In Bash, a command that might read stdin gets `< /dev/null`. Leave no shell task running when you finish.

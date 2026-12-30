@@ -78,9 +78,9 @@ hooks:
 
 ## `review_guard.py` (lesson L11)
 
-Fire log: every Agent call it evaluates appends one line to `~/.claude/review-guard/runs.jsonl` (`pass` or `block`, with `session`, `agent_type`, `model`; no prompt text), via `fire_log.py`. Tests: `python -I hooks/test_fire_log.py`.
+Fire log: every Agent call it evaluates appends one line to `~/.claude/review-guard/runs.jsonl` (`pass` or `block`, with `session`, `agent_type`, `model`; no prompt text), via `fire_log.py`. Tests: `python -I hooks/test_review_guard.py`, and `hooks/test_fire_log.py` for the log.
 
-A `PreToolUse` hook on `Agent`. It blocks a subagent whose description says "review" and whose brief is about a PR, diff or branch, unless the description starts with `[review-skill]`, the marker the `ckore-review` skill adds. The model gets a message telling it to run `ckore-review` instead. Agents that fix, apply or address findings pass, and so do any other agents and bad input.
+A `PreToolUse` hook on `Agent`. It blocks a subagent whose description says "review" and whose brief is about a PR, diff or branch, unless the description starts with `[review-skill]`, the marker the `ckore-review` skill adds, or the agent is a `night-hat`, the night council's own reviewer (L47). The model gets a message telling it to run `ckore-review` instead. Agents that fix, apply or address findings pass, and so do any other agents and bad input.
 
 Tested 2026-11-03 with the work repo's real agent descriptions: "Review PR … stats job" and "Independent reviewer for #…" were blocked; `[review-skill] …`, "Fix S5 review findings", "Review the design doc", a non-Agent tool and invalid JSON passed.
 
