@@ -98,6 +98,16 @@ class ModelRows(unittest.TestCase):
         got, _ = rows([a])
         self.assertEqual({k[0]: r["runs"] for k, r in got.items()}, {"main": 1, "night-review": 2, "night-hat": 1})
 
+    def test_a_night_reviewer_counts_as_one_however_a_lead_words_its_label(self):
+        reviews = ["Spec review PR 12", "Standards review PR 12", "Hat: Standards PR 12", "Re-review PR 12",
+                   "Hat: review PR 12"]
+        others = ["Spec Hill weight fight", "Write the spec for the review page", "Hat-spec review-page",
+                  "Hat: root-cause the crash"]
+        a = session(self.root, "a", [call("main")], [("night-hat", d, [call(d)]) for d in reviews + others])
+        got, _ = rows([a])
+        self.assertEqual({k[0]: r["runs"] for k, r in got.items()},
+                         {"main": 1, "night-review": len(reviews), "night-hat": len(others)})
+
     def test_fast_mode_calls_get_their_own_row(self):
         a = session(self.root, "a", [call("1"), fast(call("2"))])
         got, _ = analyze.model_rows([a], PRICES, SINCE)

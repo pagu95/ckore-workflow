@@ -236,6 +236,17 @@ test('every role runs as its slim agent type (L34)', async () => {
   for (const c of calls) assert.equal(c.opts.agentType, want[c.kind], `${c.kind} agentType`)
 })
 
+test('CORE tells a fallback Lead the agent types and labels the batch uses (L47)', async () => {
+  const core = readFileSync(fileURLToPath(new URL('./CORE.md', import.meta.url)), 'utf8')
+  const lead = core.split('\n').find(l => l.startsWith('- A Lead (fallback) spawns'))
+  const { calls } = await run(ARGS)
+  assert.ok(calls.length > 0)
+  for (const c of calls) {
+    assert.ok(lead.includes(`\`${c.opts.agentType}\``), `the Lead rule names ${c.opts.agentType}`)
+    if (c.kind.startsWith('Hat-')) assert.ok(lead.includes(`\`${c.kind}`), `the Lead rule names the ${c.kind} label`)
+  }
+})
+
 test('the slim agents keep the tools their briefs need and drop the Skill and app tools', () => {
   const tools = name => readFileSync(fileURLToPath(new URL(`../../agents/${name}.md`, import.meta.url)), 'utf8')
     .match(/^tools: (.*)$/m)[1].split(/,\s*/)

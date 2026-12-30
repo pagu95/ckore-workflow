@@ -964,12 +964,16 @@ def is_fork(path):
     return False
 
 
+# batch.js labels its reviewers Hat-review and Hat-standards; a fallback Lead writes "Spec review PR 12" (L47)
+NIGHT_REVIEW = re.compile(r"night-hat: (?!Hat-spec\b)(?:Hat[-: ]+)?(?:standards\b|(?:spec )?(?:re-?)?review\b)", re.I)
+
+
 def model_role(key, th):
     if key == "main":
         return "main"
     if "[review-skill]" in th["label"]:
         return "review"
-    if re.match(r"night-hat: Hat-(review|standards)\b", th["label"]):     # labels set in batch.js
+    if NIGHT_REVIEW.match(th["label"]):
         return "night-review"
     return th["agentType"]
 
