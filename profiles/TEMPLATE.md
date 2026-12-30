@@ -18,7 +18,7 @@ Copy this file to `~/.claude/profiles/<name>.md` and fill in what applies. Leave
 <!-- sibling repos, apps and jobs that read the same data or payloads; dependency maps -->
 
 ## Data store risks
-<!-- review checklist additions for this stack: injection forms, auth gates, hot tables, limits -->
+<!-- review checklist additions for this stack: injection forms, auth gates, hot tables with their rough size and peak traffic (with the date you looked), limits -->
 
 ## Browser support
 <!-- default: Baseline Widely available (Modern Web Guidance). List only what differs: the WebView floor of a Capacitor or other wrapped app (minimum Android System WebView and iOS version), a newer feature the project accepts, and the team's convention card if there is one -->
