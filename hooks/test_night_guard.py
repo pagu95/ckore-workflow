@@ -41,8 +41,15 @@ class NightGuard(unittest.TestCase):
         r = subprocess.run([sys.executable, "-I", HOOK], input=json.dumps(data), capture_output=True, text=True, env=env)
         return r.returncode, r.stderr
 
-    def cli(self, *args):
-        return subprocess.run([sys.executable, "-I", HOOK, *args], capture_output=True, text=True)
+    def cli(self, *args, session=NIGHT):
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_SESSION_ID"}
+        if session:
+            env["CLAUDE_CODE_SESSION_ID"] = session
+        return subprocess.run([sys.executable, "-I", HOOK, *args], capture_output=True, text=True, env=env)
+
+    def read_marker(self):
+        with open(self.marker, encoding="utf-8") as f:
+            return json.load(f)
 
     def blocked(self, **kw):
         code, err = self.hook(**kw)
@@ -84,23 +91,16 @@ class NightGuard(unittest.TestCase):
         self.arm()
         self.blocked(session="child", transcript=f"/t/{NIGHT}/subagents/agent-a1.jsonl", command="supabase db push")
 
-    def test_a_subagent_is_guarded_while_the_marker_is_unclaimed_and_does_not_claim_it(self):
-        self.arm(session=None)
-        self.blocked(session=DAY, agent=True, command="supabase db push")
-        with open(self.marker, encoding="utf-8") as f:
-            self.assertIsNone(json.load(f)["session"])
-
     def test_a_call_without_a_session_id_is_guarded(self):
         self.arm()
         self.blocked(session=None, command="supabase db push")
 
-    def test_the_first_main_call_claims_an_unclaimed_marker(self):
+    def test_a_marker_without_a_session_guards_everyone_and_nobody_claims_it(self):
         self.arm(session=None)
-        self.allowed(command="git status")
-        with open(self.marker, encoding="utf-8") as f:
-            self.assertEqual(json.load(f)["session"], NIGHT)
-        self.allowed(session=DAY, command="npx vercel deploy")
+        self.allowed(session=DAY, command="git status")
+        self.blocked(session=DAY, command="npx vercel deploy")
         self.blocked(command="npx vercel deploy")
+        self.assertIsNone(self.read_marker()["session"])
 
     def test_a_marker_that_cannot_be_read_blocks(self):
         with open(self.marker, "w", encoding="utf-8") as f:
@@ -297,14 +297,38 @@ class NightGuard(unittest.TestCase):
 
     # ---- arming
 
-    def test_arm_writes_an_unclaimed_marker(self):
+    def test_arm_writes_a_marker_for_the_session_that_armed_it(self):
         r = self.cli("arm", "--project", self.repo, "--until", "2999-01-01T09:00:00", "--deny-cli", "vercel",
                      "--deny-mcp", "mcp__db1", "--protected", "main", "staging")
         self.assertEqual(r.returncode, 0, r.stderr)
         with open(self.marker, encoding="utf-8") as f:
             m = json.load(f)
-        self.assertEqual((m["session"], m["deny_cli"], m["protected"]), (None, ["vercel"], ["main", "staging"]))
+        self.assertEqual((m["session"], m["deny_cli"], m["protected"]), (NIGHT, ["vercel"], ["main", "staging"]))
         self.assertGreater(m["until"], time.time())
+
+    def test_another_session_calling_first_after_arming_is_not_guarded(self):
+        self.cli("arm", "--project", self.repo, "--until", "2999-01-01T09:00:00", "--deny-cli", "vercel")
+        self.allowed(session=DAY, command="npx vercel deploy")
+        self.blocked(command="npx vercel deploy")
+
+    def test_arm_refuses_when_it_cannot_tell_its_session(self):
+        r = self.cli("arm", "--project", self.repo, "--until", "2999-01-01T09:00:00", session=None)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("CLAUDE_CODE_SESSION_ID", r.stderr)
+        self.assertFalse(os.path.exists(self.marker))
+
+    def test_arm_refuses_while_another_session_is_armed(self):
+        self.arm(session=DAY)
+        before = self.read_marker()
+        r = self.cli("arm", "--project", self.repo, "--until", "2999-01-01T09:00:00", "--deny-cli", "aws")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(DAY, r.stderr)
+        self.assertEqual(self.read_marker(), before)
+
+    def test_arm_replaces_an_expired_marker_of_another_session(self):
+        self.arm(session=DAY, until=time.time() - 60)
+        r = self.cli("arm", "--project", self.repo, "--until", "2999-01-01T09:00:00")
+        self.assertEqual((r.returncode, self.read_marker()["session"]), (0, NIGHT))
 
     def test_arm_takes_a_clock_time_as_the_next_time_it_comes(self):
         r = self.cli("arm", "--project", self.repo, "--until", "09:00")
