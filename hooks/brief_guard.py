@@ -3,8 +3,8 @@
 to skip CLAUDE.md (L18). The council's rules (in the private overlay) already required the line, yet
 none of 76 agents in one overnight run carried it, and Hats and Gloves read CLAUDE.md files 23 times.
 
-Blocks (exit 2) an Agent call whose description starts with Lead, Hat, Glove, Scout, Tester, Hand or Leg
-when the prompt lacks "Don't re-read CLAUDE.md".
+Blocks (exit 2) an Agent call whose description starts with Lead, Hat, Glove, Scout, Tester, Hand or Leg,
+or whose type is `night-hat` (a Lead words its description freely, L47), when the prompt lacks "Don't re-read CLAUDE.md".
 
 Also blocks (L30) a general-purpose or helper Agent call (or one with no subagent_type) that sets no `model`:
 it silently inherits the main thread's Opus, which ran mechanical checklists and replays at about
@@ -40,7 +40,8 @@ def main():
               "model: \"opus\" when the agent must judge (review, design, diagnosis).",
               file=sys.stderr)
         return 2
-    if not ROLE.match(desc) or LINE.search(prompt):
+    night_role = ROLE.match(desc) or inp.get("subagent_type") == "night-hat"
+    if not night_role or LINE.search(prompt):
         log_run("brief-guard", "pass", data)
         return 0
     log_run("brief-guard", "block-claude-md", data)

@@ -36,6 +36,11 @@ class BriefGuard(unittest.TestCase):
     def test_night_role_with_line_passes(self):
         self.assertEqual(run(agent("Hat spec: x", f"Gotchas:\n- a\n{LINE}\nSpec...")), 0)
 
+    def test_night_hat_needs_the_line_whatever_its_description(self):
+        for desc in ("Spec review PR 12", "Standards review PR 12", "Write the spec for F14"):
+            self.assertEqual(run(agent(desc, "no line", subagent_type="night-hat")), 2, desc)
+            self.assertEqual(run(agent(desc, f"Gotchas. {LINE}", subagent_type="night-hat")), 0, desc)
+
     def test_curly_apostrophe_passes(self):
         self.assertEqual(run(agent("Glove F2", "Don’t re-read CLAUDE.md.")), 0)
 

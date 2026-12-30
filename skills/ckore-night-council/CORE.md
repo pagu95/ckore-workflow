@@ -16,7 +16,7 @@ Shared by `ckore-nightwatch` (work repos) and `ckore-night-jam` (games, from the
 
 - **One agent, one task (L20).** A new Hat for every spec and every review, a new Glove for every PR and every fix round; it gets the spec and findings pasted and reads the diff, not the old transcript. Hats, Gloves and Merge agents run inside a batch (§6), which ends each one when its stage returns. `TaskStop` a Lead or side-role agent once its reply is in.
 - Every role except PEN is an Agent: the app refuses `start_session` on turns started by notifications, so PEN starts in turn 1 (L15).
-- A Lead (fallback) spawns its Hats, Gloves and Merge agents and pastes them the Head's gotchas. If nesting is refused (a Hat's reviewer is depth 3), the Lead spawns the Standards reviewer itself; if a Lead can't spawn at all, the Head runs §6 directly.
+- A Lead (fallback) spawns its Hats, Gloves and Merge agents and pastes them the Head's gotchas. It uses the batch's agent types and labels, which the guards and `ckore-retro` go by (L47): `night-hat` (`Hat-spec <id>`, `Hat-review <id>`, `Hat-standards <id>`), `night-glove` (`Glove <id>`, `Glove-fix <id>`) and `night-merge` (`Merge <id>`). If nesting is refused (a Hat's reviewer is depth 3), the Lead spawns the Standards reviewer itself; if a Lead can't spawn at all, the Head runs §6 directly.
 - Only a batch's Merge agent, a Lead's Merge agent or the Head merges, plus (Lead fallback) a review Hat the Head briefed as "review + merge" (L26): it spawns the Merge agent only after a clean review and a passing fake-green check, never for an `owner-call` PR the user hasn't approved in chat. A Hat that refuses to merge on relayed authority is right.
 
 ## 2. Permissions (before the first night)
