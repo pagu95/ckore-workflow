@@ -159,6 +159,12 @@ class FrameTimes(unittest.TestCase):
         thumb = lambda t: bytes(256) if t < 30 else bytes([200]) * 256
         self.assertEqual(watch.choose_times(duration=60, scenes=[], max_frames=20, thumb=thumb), [0.5, 57.0])
 
+    def test_a_lower_similar_limit_keeps_new_text_on_the_same_background(self):
+        # new text on a pale slide moves the thumbnail by about 7: a look-alike by default, a new frame when dense
+        thumb = lambda t: bytes([200 if t < 30 else 207]) * 256
+        self.assertEqual(watch.choose_times(duration=60, scenes=[], max_frames=20, thumb=thumb), [0.5])
+        self.assertEqual(watch.choose_times(duration=60, scenes=[], max_frames=20, thumb=thumb, similar=5), [0.5, 57.0])
+
     def test_keeps_a_frame_at_every_chapter_start_even_when_it_looks_the_same(self):
         same = lambda t: bytes(256)
         chapters = [{"start_time": 0, "title": "Intro"}, {"start_time": 30, "title": "Demo"}]
@@ -196,6 +202,18 @@ class FrameTimes(unittest.TestCase):
 
     def test_caps_at_max_frames(self):
         self.assertEqual(len(watch.choose_times(duration=600, scenes=list(range(1, 600, 2)), max_frames=20)), 20)
+
+
+class FrameSettings(unittest.TestCase):
+    def test_default_is_20_frames_and_drops_look_alikes_at_10(self):
+        self.assertEqual(watch.frame_settings(dense=False, max_frames=None), (20, 10))
+
+    def test_dense_is_60_frames_and_a_stricter_look_alike_limit(self):
+        self.assertEqual(watch.frame_settings(dense=True, max_frames=None), (60, 5))
+
+    def test_an_explicit_max_frames_always_wins(self):
+        self.assertEqual(watch.frame_settings(dense=False, max_frames=30), (30, 10))
+        self.assertEqual(watch.frame_settings(dense=True, max_frames=120), (120, 5))
 
 
 def fade(t):

@@ -2,7 +2,7 @@
 a timestamped transcript (Whisper) plus screenshots (ffmpeg), in one video.md.
 
 Usage (with the venv that setup.ps1 makes):
-  python watch.py <url-or-file> [--model small] [--max-frames 20] [--cookies-from-browser firefox]
+  python watch.py <url-or-file> [--model small] [--max-frames 20] [--dense] [--cookies-from-browser firefox]
   python watch.py <run-dir> --zoom MM:SS-MM:SS [--every 3]
 
 Prints the path of the run folder and a one-line summary. Claude then reads video.md
@@ -245,6 +245,9 @@ def thumbnails(video, fps=2):
 # Mean gray-level difference of two thumbnails at which frames count as different. Measured on a talking-head
 # video with slides: two frames of the same head differ by 3-4, a cut to a slide or another shot by 25 or more.
 SIMILAR = 10
+# --dense: new text on the same background moves a thumbnail by less than SIMILAR, so those frames were dropped.
+# On a 6-minute motion-graphics video 60 frames at 5 caught 7 of 9 on-screen details; 60 at 10 caught 4.
+DENSE_SIMILAR = 5
 
 
 def drift_cuts(thumb, duration, is_face=None, step=0.5):
@@ -326,7 +329,12 @@ def settled(thumb, t, step=0.5, limit=3.0):
     return t
 
 
-def choose_times(duration, scenes, max_frames, chapters=(), thumb=None, is_face=None):
+def frame_settings(dense, max_frames):
+    """(frame cap, look-alike limit). An explicit --max-frames wins over both defaults."""
+    return max_frames or (60 if dense else 20), DENSE_SIMILAR if dense else SIMILAR
+
+
+def choose_times(duration, scenes, max_frames, chapters=(), thumb=None, is_face=None, similar=SIMILAR):
     """Chapter starts always get a frame; scene frames come next; evenly spaced frames only fill the gaps.
     With thumb, a frame that looks like the last kept one is dropped (no chapter frame is). With is_face,
     scene frames that are mostly a face are the first to go after the fill frames when over the cap."""
@@ -349,7 +357,7 @@ def choose_times(duration, scenes, max_frames, chapters=(), thumb=None, is_face=
         # is complete at the end.
         out, first = [], None
         for t, rank in kept:
-            if rank == CHAPTER or not out or diff(thumb(t), first) >= SIMILAR:
+            if rank == CHAPTER or not out or diff(thumb(t), first) >= similar:
                 out.append((t, rank))
                 first = thumb(t)
             elif rank >= out[-1][1]:
@@ -438,7 +446,8 @@ def main():
     ap.add_argument("--model", default=None,
                     help="Whisper model: tiny, base, small, medium, large-v3 (default: small for English, large-v3 otherwise)")
     ap.add_argument("--language", default=None, help="spoken language code, e.g. el, when detection guesses wrong")
-    ap.add_argument("--max-frames", type=int, default=20)
+    ap.add_argument("--max-frames", type=int, default=None, help="most screenshots to keep (default: 20, or 60 with --dense)")
+    ap.add_argument("--dense", action="store_true", help="more screenshots, and keep ones where only the text changed")
     ap.add_argument("--scene", type=float, default=0.3, help="scene-change threshold (lower = more frames)")
     ap.add_argument("--cookies-from-browser", default=None, help="e.g. firefox, for logged-in-only posts")
     ap.add_argument("--zoom", default=None, help="with a run folder as source: extra frames for MM:SS-MM:SS")
@@ -472,7 +481,8 @@ def main():
     cuts = scene_times(video, a.scene)
     if thumb:
         cuts = merge_cuts(cuts, drift_cuts(thumb, duration, is_face))
-    times = choose_times(duration, cuts, a.max_frames, meta.get("chapters") or (), thumb, is_face)
+    max_frames, similar = frame_settings(a.dense, a.max_frames)
+    times = choose_times(duration, cuts, max_frames, meta.get("chapters") or (), thumb, is_face, similar)
     frames = extract_frames(video, run_dir, times)
     write_markdown(run_dir, meta, duration, language, segs, frames, {t for t, _ in frames if is_face and is_face(t)})
 

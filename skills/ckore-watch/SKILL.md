@@ -21,6 +21,7 @@ Run `powershell -NoProfile -File "$env:USERPROFILE\.claude\skills\ckore-watch\se
 | Option | When |
 |---|---|
 | `--max-frames 30` | videos over ~10 minutes (default 20) |
+| `--dense` | a screen-heavy tutorial or motion graphics, where commands, prompts or settings flash by: up to 60 frames, and it keeps frames where only the text changed. Not for a talking head |
 | `--model large-v3` | English with a heavy accent, noisy audio, or many wrong words (non-English already gets large-v3: ~28 min of Greek took ~6 min on a GPU) |
 | `--language el` | the stats line shows the wrong `lang=` (music or an English intro fooled detection) |
 | `--cookies-from-browser firefox` | the site wants a login (Instagram often does). Ask the user first: it reads their browser's login. Chrome only works while Chrome is closed |
