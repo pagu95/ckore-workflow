@@ -3,13 +3,16 @@ Whisper, ffmpeg and yt-dlp are checked on a real video, not here.
 
 Run: python -I -m unittest discover -s skills/ckore-watch -p "test_*.py"
 """
+import contextlib
 import importlib.util
+import io
 import os
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace as W
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -214,6 +217,14 @@ class FrameSettings(unittest.TestCase):
     def test_an_explicit_max_frames_always_wins(self):
         self.assertEqual(watch.frame_settings(dense=False, max_frames=30), (30, 10))
         self.assertEqual(watch.frame_settings(dense=True, max_frames=120), (120, 5))
+
+    def test_a_frame_limit_below_one_is_refused_before_any_work(self):
+        err = io.StringIO()
+        with mock.patch("sys.argv", ["watch.py", "clip.mp4", "--max-frames", "0"]), \
+                mock.patch.object(watch, "resolve_source", side_effect=AssertionError("started working")), \
+                contextlib.redirect_stderr(err), self.assertRaises(SystemExit):
+            watch.main()
+        self.assertIn("--max-frames", err.getvalue())
 
 
 class ZoomTimes(unittest.TestCase):

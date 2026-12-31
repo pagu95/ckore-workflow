@@ -472,6 +472,8 @@ def main():
     ap.add_argument("--zoom", default=None, help="with a run folder as source: extra frames for MM:SS-MM:SS, several separated by commas")
     ap.add_argument("--every", type=float, default=3.0, help="seconds between --zoom frames")
     a = ap.parse_args()
+    if a.max_frames is not None and a.max_frames < 1:
+        ap.error("--max-frames must be at least 1")
 
     if a.zoom:
         return zoom(a.source, a.zoom, a.every)
