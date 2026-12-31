@@ -216,6 +216,26 @@ class FrameSettings(unittest.TestCase):
         self.assertEqual(watch.frame_settings(dense=True, max_frames=120), (120, 5))
 
 
+class ZoomTimes(unittest.TestCase):
+    def test_one_span_gives_a_frame_every_n_seconds_with_both_ends(self):
+        self.assertEqual(watch.zoom_times("09:38-09:44", every=3), [578.0, 581.0, 584.0])
+
+    def test_several_spans_in_one_call_come_back_in_time_order(self):
+        self.assertEqual(watch.zoom_times("03:03-03:05, 01:13-01:15", every=2), [73.0, 75.0, 183.0, 185.0])
+
+    def test_overlapping_spans_do_not_take_the_same_stretch_twice(self):
+        self.assertEqual(watch.zoom_times("00:10-00:14,00:13-00:16", every=2), [10.0, 12.0, 14.0, 16.0])
+
+    def test_hours_work(self):
+        self.assertEqual(watch.zoom_times("1:00:00-1:00:02", every=2), [3600.0, 3602.0])
+
+    def test_a_span_that_makes_no_sense_is_named(self):
+        for bad in ("01:20", "01:20-01:10", "abc-01:10"):
+            with self.assertRaises(SystemExit) as e:
+                watch.zoom_times("00:01-00:02," + bad, every=2)
+            self.assertIn(bad, str(e.exception))
+
+
 def fade(t):
     """Dark until 10 s, fades in over 10 s, then holds: the kind of change ffmpeg's scene filter misses."""
     return bytes([max(0, min(100, int((t - 10) * 10)))]) * 256
