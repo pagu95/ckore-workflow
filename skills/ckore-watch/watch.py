@@ -2,8 +2,8 @@
 a timestamped transcript (Whisper) plus screenshots (ffmpeg), in one video.md.
 
 Usage (with the venv that setup.ps1 makes):
-  python watch.py <url-or-file> [--model small] [--max-frames 20] [--cookies-from-browser firefox]
-  python watch.py <run-dir> --zoom MM:SS-MM:SS [--every 3]
+  python watch.py <url-or-file> [--model small] [--max-frames 20] [--dense] [--cookies-from-browser firefox]
+  python watch.py <run-dir> --zoom MM:SS-MM:SS[,MM:SS-MM:SS...] [--every 3]
 
 Prints the path of the run folder and a one-line summary. Claude then reads video.md
 and opens the frames it references. Runs go to $CKORE_VIDEO_HOME/runs (default ~/.claude/video-tools).
@@ -245,6 +245,9 @@ def thumbnails(video, fps=2):
 # Mean gray-level difference of two thumbnails at which frames count as different. Measured on a talking-head
 # video with slides: two frames of the same head differ by 3-4, a cut to a slide or another shot by 25 or more.
 SIMILAR = 10
+# --dense: new text on the same background moves a thumbnail by less than SIMILAR, so those frames were dropped.
+# On a 6-minute motion-graphics video 60 frames at 5 caught 7 of 9 on-screen details; 60 at 10 caught 4.
+DENSE_SIMILAR = 5
 
 
 def drift_cuts(thumb, duration, is_face=None, step=0.5):
@@ -326,7 +329,12 @@ def settled(thumb, t, step=0.5, limit=3.0):
     return t
 
 
-def choose_times(duration, scenes, max_frames, chapters=(), thumb=None, is_face=None):
+def frame_settings(dense, max_frames):
+    """(frame cap, look-alike limit). An explicit --max-frames wins over both defaults."""
+    return max_frames or (60 if dense else 20), DENSE_SIMILAR if dense else SIMILAR
+
+
+def choose_times(duration, scenes, max_frames, chapters=(), thumb=None, is_face=None, similar=SIMILAR):
     """Chapter starts always get a frame; scene frames come next; evenly spaced frames only fill the gaps.
     With thumb, a frame that looks like the last kept one is dropped (no chapter frame is). With is_face,
     scene frames that are mostly a face are the first to go after the fill frames when over the cap."""
@@ -349,7 +357,7 @@ def choose_times(duration, scenes, max_frames, chapters=(), thumb=None, is_face=
         # is complete at the end.
         out, first = [], None
         for t, rank in kept:
-            if rank == CHAPTER or not out or diff(thumb(t), first) >= SIMILAR:
+            if rank == CHAPTER or not out or diff(thumb(t), first) >= similar:
                 out.append((t, rank))
                 first = thumb(t)
             elif rank >= out[-1][1]:
@@ -416,8 +424,30 @@ def write_markdown(run_dir, meta, duration, language, segs, frames, faces=()):
     (run_dir / "video.md").write_text("\n".join(lines), encoding="utf-8")
 
 
-def zoom(run_dir, span, every):
-    """Extra frames for a stretch of an earlier run (on-screen lists, code, settings)."""
+def zoom_times(spans, every):
+    """Frame times for "MM:SS-MM:SS,MM:SS-MM:SS": one every `every` s in each span, overlapping spans joined."""
+    secs = lambda s: sum(float(x) * 60 ** i for i, x in enumerate(reversed(s.split(":"))))
+    parsed = []
+    for span in (s.strip() for s in spans.split(",")):
+        try:
+            start, end = (secs(x) for x in span.split("-"))
+        except ValueError:
+            sys.exit(f"--zoom wants MM:SS-MM:SS, got: {span}")
+        if end < start:
+            sys.exit(f"--zoom span ends before it starts: {span}")
+        parsed.append((start, end))
+    joined = []
+    for start, end in sorted(parsed):
+        if joined and start <= joined[-1][1]:
+            joined[-1][1] = max(joined[-1][1], end)
+        else:
+            joined.append([start, end])
+    return [start + i * every for start, end in joined for i in range(int((end - start) / every) + 1)]
+
+
+def zoom(run_dir, spans, every):
+    """Extra frames for stretches of an earlier run (on-screen lists, code, settings)."""
+    times = zoom_times(spans, every)
     run_dir = Path(run_dir).resolve()
     dl = run_dir / "download"
     video = next((p for p in dl.iterdir() if p.suffix in VIDEO_EXT), None) if dl.is_dir() else None
@@ -425,9 +455,6 @@ def zoom(run_dir, span, every):
         video = Path((run_dir / "source.txt").read_text(encoding="utf-8").strip())
     if video is None or not video.is_file():
         sys.exit(f"no video for this run (moved or deleted?): {run_dir}")
-    secs = lambda s: sum(float(x) * 60 ** i for i, x in enumerate(reversed(s.split(":"))))
-    start, end = (secs(x) for x in span.split("-"))
-    times = [start + i * every for i in range(int((end - start) / every) + 1)]
     for _, name in extract_frames(video, run_dir, times, prefix="zoom-"):
         print(f"frames/{name}")
 
@@ -438,12 +465,15 @@ def main():
     ap.add_argument("--model", default=None,
                     help="Whisper model: tiny, base, small, medium, large-v3 (default: small for English, large-v3 otherwise)")
     ap.add_argument("--language", default=None, help="spoken language code, e.g. el, when detection guesses wrong")
-    ap.add_argument("--max-frames", type=int, default=20)
+    ap.add_argument("--max-frames", type=int, default=None, help="most screenshots to keep (default: 20, or 60 with --dense)")
+    ap.add_argument("--dense", action="store_true", help="more screenshots, and keep ones where only the text changed")
     ap.add_argument("--scene", type=float, default=0.3, help="scene-change threshold (lower = more frames)")
     ap.add_argument("--cookies-from-browser", default=None, help="e.g. firefox, for logged-in-only posts")
-    ap.add_argument("--zoom", default=None, help="with a run folder as source: extra frames for MM:SS-MM:SS")
+    ap.add_argument("--zoom", default=None, help="with a run folder as source: extra frames for MM:SS-MM:SS, several separated by commas")
     ap.add_argument("--every", type=float, default=3.0, help="seconds between --zoom frames")
     a = ap.parse_args()
+    if a.max_frames is not None and a.max_frames < 1:
+        ap.error("--max-frames must be at least 1")
 
     if a.zoom:
         return zoom(a.source, a.zoom, a.every)
@@ -472,7 +502,8 @@ def main():
     cuts = scene_times(video, a.scene)
     if thumb:
         cuts = merge_cuts(cuts, drift_cuts(thumb, duration, is_face))
-    times = choose_times(duration, cuts, a.max_frames, meta.get("chapters") or (), thumb, is_face)
+    max_frames, similar = frame_settings(a.dense, a.max_frames)
+    times = choose_times(duration, cuts, max_frames, meta.get("chapters") or (), thumb, is_face, similar)
     frames = extract_frames(video, run_dir, times)
     write_markdown(run_dir, meta, duration, language, segs, frames, {t for t, _ in frames if is_face and is_face(t)})
 
